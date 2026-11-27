@@ -162,3 +162,111 @@ test('leaving the table releases the prediction overlay and its scene references
     f.draw();
     assert.equal(f.guide.children.length, 1);
 });
+
+test('overlapping perpendicular rebound draws an endpoint marker at the final stopping point', () => {
+    const f = fixture();
+    const plan = f.draw(0);
+    const lastCue = plan.cue[plan.cue.length - 1];
+    assert.ok(plan.cue.length > 1);
+    const entry = f.s.__poolGuideExtender.overlays[0];
+    assert.equal(entry.topShape.visible, true);
+    assert.ok(entry.topShape.graphics.circles.length >= 3);
+    for (const circle of entry.topShape.graphics.circles) {
+        assert.ok(Math.abs(circle[0] - lastCue[2]) < 1e-6);
+        assert.ok(Math.abs(circle[1] - lastCue[3]) < 1e-6);
+    }
+    assert.ok(entry.topShape.graphics.lines.length >= 8);
+});
+
+test('endpoint overlay mounts on the topmost gameView layer above cueContainer and syncs visibility and transforms', () => {
+    const f = fixture();
+    f.s.egret.Event.ENTER_FRAME = 'enterFrame';
+    f.s.egret.Point = function (x = 0, y = 0) { this.x = x; this.y = y; };
+    f.s.egret.Shape = function () {
+        this.graphics = {
+            lines: [], circles: [], fills: 0,
+            clear() { this.lines = []; this.circles = []; this.fills = 0; },
+            lineStyle() {}, beginFill() { this.fills++; }, endFill() {},
+            moveTo(x, y) { this.start = [x, y]; },
+            lineTo(x, y) { this.lines.push([...this.start, x, y]); },
+            drawCircle(...circle) { this.circles.push(circle); }
+        };
+        this.listeners = {};
+        this.addEventListener = (event, fn) => { this.listeners[event] = fn; };
+        this.removeEventListener = (event, fn) => { if (this.listeners[event] === fn) delete this.listeners[event]; };
+    };
+    function container() {
+        return {
+            children: [],
+            addChild(child) { child.parent = this; this.children.push(child); },
+            removeChild(child) { child.parent = null; this.children = this.children.filter(item => item !== child); }
+        };
+    }
+    const gameView = container();
+    gameView.globalToLocal = (gx, gy, pt) => { pt.x = gx - 10; pt.y = gy - 20; return pt; };
+    const tableContainer = container();
+    const cueContainer = container();
+    const visualCue = { visible: true, setRotationRate() {} };
+    cueContainer.addChild(visualCue);
+    gameView.addChild(tableContainer);
+    gameView.addChild(cueContainer);
+    tableContainer.addChild(f.guide);
+    f.guide._gameView = gameView;
+    f.guide.visualCue = visualCue;
+    Object.defineProperty(f.guide, 'visible', {value: true, writable: true, configurable: true});
+    f.guide.localToGlobal = (lx, ly, pt) => { pt.x = lx * 2 + 50; pt.y = ly * 2 + 100; return pt; };
+
+    const plan = f.draw(Math.PI);
+    const lastCue = plan.cue[plan.cue.length - 1];
+    const entry = f.s.__poolGuideExtender.overlays[0];
+    const top = entry.topShape;
+    assert.equal(f.guide.children.length, 1);
+    assert.equal(top.parent, gameView);
+    assert.equal(gameView.children[gameView.children.length - 1], top);
+    assert.equal(top.visible, true);
+    const expectedX = lastCue[2] * 2 + 40;
+    const expectedY = lastCue[3] * 2 + 80;
+    assert.ok(top.graphics.circles.some(c => Math.abs(c[0] - expectedX) < 1e-6 && Math.abs(c[1] - expectedY) < 1e-6));
+    assert.ok(top.graphics.fills >= 1);
+
+    const extraPopup = {};
+    gameView.addChild(extraPopup);
+    assert.notEqual(gameView.children[gameView.children.length - 1], top);
+    top.listeners.enterFrame();
+    assert.equal(gameView.children[gameView.children.length - 1], top);
+    assert.equal(gameView.children.filter(item => item === top).length, 1);
+
+    visualCue.visible = false;
+    top.listeners.enterFrame();
+    assert.equal(top.visible, false);
+    visualCue.visible = true;
+    top.listeners.enterFrame();
+    assert.equal(top.visible, true);
+
+    f.guide.visible = false;
+    top.listeners.enterFrame();
+    assert.equal(top.visible, false);
+    f.guide.visible = true;
+    top.listeners.enterFrame();
+    assert.equal(top.visible, true);
+
+    f.s.__poolGuideExtender.configureBanks(false, 3);
+    assert.equal(top.visible, false);
+    assert.equal(top.graphics.circles.length, 0);
+
+    f.s.__poolGuideExtender.configureBanks(true, 3);
+    f.draw(0);
+    assert.equal(top.visible, true);
+    f.guide.listeners.removedFromStage();
+    assert.equal(top.parent, null);
+    assert.equal(top.listeners.enterFrame, undefined);
+    assert.equal(f.s.__poolGuideExtender.overlays.length, 0);
+
+    f.draw(0);
+    const restoredTop = f.s.__poolGuideExtender.overlays[0].topShape;
+    assert.equal(restoredTop.parent, gameView);
+    f.s.__poolGuideRequest = { action: 'restore' };
+    vm.runInContext(hook, f.s);
+    assert.equal(restoredTop.parent, null);
+    assert.equal(gameView.children.includes(restoredTop), false);
+});

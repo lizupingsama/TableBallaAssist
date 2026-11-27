@@ -79,6 +79,10 @@
                 if (overlays[o].dispose) { overlays[o].dispose(); continue; }
                 overlays[o].shape.graphics.clear();
                 if (overlays[o].shape.parent) { overlays[o].shape.parent.removeChild(overlays[o].shape); }
+                if (overlays[o].topShape) {
+                    overlays[o].topShape.graphics.clear();
+                    if (overlays[o].topShape.parent) { overlays[o].topShape.parent.removeChild(overlays[o].topShape); }
+                }
             }
             for (var r = previous.records.length - 1; r >= 0; r--) {
                 var record = previous.records[r];
@@ -125,7 +129,7 @@
         return updated;
     }
 
-    var state = {settings: settings, records: [], overlays: [], bankPool: [], active: 0,
+    var state = {settings: settings, records: [], overlays: [], bankPool: [], active: 0, drawStamp: 0,
         lengthCalls: 0, lastLength: null, lastPrediction: null, bankError: null, physicsError: null,
         pocketHooks: false, pocketHits: 0, lastPocket: null, pocketError: null};
     var EPSILON = 0.000001;
@@ -317,29 +321,132 @@
         current.pocketHooks = true;
     }
 
-    function overlayFor(guide, create) {
+    function resolveTopHost(guide) {
+        var view = guide._gameView || (guide.parent && guide.parent.parent && guide.parent.parent._gameView);
+        var cueParent = guide.visualCue && guide.visualCue.parent;
+        var topSprite = root.StageReferance && root.StageReferance.instance && root.StageReferance.instance.topSprite;
+        var stage = guide.stage || (root.egret && root.egret.MainContext &&
+            root.egret.MainContext.instance && root.egret.MainContext.instance.stage);
+        var candidates = [view, cueParent, topSprite, stage, guide.parent];
+        for (var i = 0; i < candidates.length; i++) {
+            var candidate = candidates[i];
+            if (candidate && candidate !== guide && typeof candidate.addChild === 'function') {
+                return candidate;
+            }
+        }
+        return null;
+    }
+    function ensureOnTop(topShape, host) {
+        if (!host) { return; }
+        if (topShape.parent !== host) {
+            if (topShape.parent && typeof topShape.parent.removeChild === 'function') {
+                topShape.parent.removeChild(topShape);
+            }
+            host.addChild(topShape);
+            return;
+        }
+        if (typeof host.getChildIndex === 'function' && typeof host.setChildIndex === 'function' &&
+            typeof host.numChildren === 'number') {
+            if (host.getChildIndex(topShape) < host.numChildren - 1) {
+                host.setChildIndex(topShape, host.numChildren - 1);
+            }
+            return;
+        }
+        if (Array.isArray(host.children) && host.children.length > 1 &&
+            host.children[host.children.length - 1] !== topShape && typeof host.removeChild === 'function') {
+            host.removeChild(topShape);
+            host.addChild(topShape);
+        }
+    }
+    function mapToHost(guide, host, x, y) {
+        if (!host || host === guide || typeof guide.localToGlobal !== 'function' ||
+            typeof host.globalToLocal !== 'function') {
+            return {x: x, y: y};
+        }
+        var pt = root.egret && typeof root.egret.Point === 'function' ? new root.egret.Point() : {x: 0, y: 0};
+        var globalPt = guide.localToGlobal(x, y, pt) || pt;
+        var localPt = host.globalToLocal(globalPt.x, globalPt.y, pt) || pt;
+        return {x: localPt.x, y: localPt.y};
+    }
+    function readVisible(node) {
+        try { return node.visible; }
+        catch (ignored) { return node.$visible; }
+    }
+    function readAlpha(node) {
+        try { return node.alpha; }
+        catch (ignored) { return node.$alpha; }
+    }
+    function isGuideDisplayed(guide, topShape) {
+        if (!guide || guide._isGuanZhan) { return false; }
+        if (guide.visualCue && readVisible(guide.visualCue) === false) { return false; }
+        if (guide.stage !== undefined && !guide.stage && topShape && topShape.parent && topShape.parent !== guide) {
+            return false;
+        }
+        var node = guide;
+        while (node) {
+            var alpha = readAlpha(node);
+            if (readVisible(node) === false || (typeof alpha === 'number' && alpha <= 0.01)) {
+                return false;
+            }
+            node = node.parent;
+        }
+        return true;
+    }
+    function overlayEntry(guide, create) {
         for (var i = 0; i < state.overlays.length; i++) {
-            if (state.overlays[i].guide === guide) { return state.overlays[i].shape; }
+            if (state.overlays[i].guide === guide) { return state.overlays[i]; }
         }
         if (!create) { return null; }
         var shape = new root.egret.Shape();
         shape.touchEnabled = false;
+        var topShape = new root.egret.Shape();
+        topShape.touchEnabled = false;
+        topShape.visible = false;
         var removedEvent = root.egret.Event && root.egret.Event.REMOVED_FROM_STAGE;
-        var entry = {guide: guide, shape: shape, dispose: function () {
+        var enterFrameEvent = root.egret.Event && root.egret.Event.ENTER_FRAME;
+        var entry = {guide: guide, shape: shape, topShape: topShape, hasEndpoints: false, endpoints: null,
+            ballRadius: 0, lineWidth: 2, baseMapping: null};
+        entry.sync = function () { syncTopShape(entry); };
+        entry.dispose = function () {
             if (removedEvent && typeof guide.removeEventListener === 'function') {
                 guide.removeEventListener(removedEvent, entry.dispose, guide);
             }
+            if (enterFrameEvent && typeof topShape.removeEventListener === 'function') {
+                topShape.removeEventListener(enterFrameEvent, entry.sync, topShape);
+            }
             shape.graphics.clear();
             if (shape.parent) { shape.parent.removeChild(shape); }
+            topShape.graphics.clear();
+            topShape.visible = false;
+            if (topShape.parent) { topShape.parent.removeChild(topShape); }
             if (root.__poolGuidePhysics) { root.__poolGuidePhysics.dispose(guide); }
             if (root.__poolGuideRemote) { root.__poolGuideRemote.dispose(guide); }
             state.overlays = state.overlays.filter(function (item) { return item !== entry; });
-        }};
+        };
         state.overlays.push(entry);
         if (removedEvent && typeof guide.addEventListener === 'function') {
             guide.addEventListener(removedEvent, entry.dispose, guide);
         }
-        return shape;
+        if (enterFrameEvent && typeof topShape.addEventListener === 'function') {
+            topShape.addEventListener(enterFrameEvent, entry.sync, topShape);
+        }
+        return entry;
+    }
+    function overlayFor(guide, create) {
+        var entry = overlayEntry(guide, create);
+        return entry ? entry.shape : null;
+    }
+    function hideOverlayEntry(entry) {
+        if (!entry) { return; }
+        entry.shape.graphics.clear();
+        entry.shape.visible = false;
+        if (entry.topShape) {
+            entry.topShape.graphics.clear();
+            entry.topShape.visible = false;
+            entry.topShape.__poolGuideMapping = null;
+        }
+        entry.hasEndpoints = false;
+        entry.endpoints = null;
     }
     function virtualBall(source) {
         var ball = state.bankPool.length ? state.bankPool.pop() :
@@ -474,11 +581,116 @@
             if (target) { state.bankPool.push(target); }
         }
     }
+    function collectEndpoints(plan) {
+        var endpoints = [];
+        if (plan.target && plan.target.length > 0) {
+            var tLast = plan.target[plan.target.length - 1];
+            endpoints.push({kind: 'target', x: tLast[2], y: tLast[3], color: 0xffd479, foul: false});
+        }
+        if (plan.cue && plan.cue.length > 0) {
+            var cLast = plan.cue[plan.cue.length - 1];
+            endpoints.push({kind: 'cue', x: cLast[2], y: cLast[3], color: plan.foul ? 0xff4d4d : 0x79fff0, foul: !!plan.foul});
+        } else if (plan.contact) {
+            endpoints.push({kind: 'cue', x: plan.contact.x, y: plan.contact.y, color: plan.foul ? 0xff4d4d : 0x79fff0, foul: !!plan.foul});
+        }
+        return endpoints;
+    }
+    function drawEndpointMarker(graphics, x, y, ballVisualRadius, lineWidth, color, isFoul) {
+        var stroke = Math.max(2, lineWidth * 0.9);
+        var ringR = Math.max(5, Math.min(9, ballVisualRadius * 0.45));
+        var inner = ringR * 0.78;
+        var outer = ringR + Math.max(3.5, stroke * 1.4);
+        var dotR = Math.max(1.8, Math.min(3, ringR * 0.34));
+        function drawTicks(g) {
+            if (isFoul) {
+                var d0 = inner * 0.75;
+                var d1 = outer * 0.75;
+                g.moveTo(x - d1, y - d1); g.lineTo(x - d0, y - d0);
+                g.moveTo(x + d0, y - d0); g.lineTo(x + d1, y - d1);
+                g.moveTo(x - d1, y + d1); g.lineTo(x - d0, y + d0);
+                g.moveTo(x + d0, y + d0); g.lineTo(x + d1, y + d1);
+                return;
+            }
+            g.moveTo(x - outer, y); g.lineTo(x - inner, y);
+            g.moveTo(x + inner, y); g.lineTo(x + outer, y);
+            g.moveTo(x, y - outer); g.lineTo(x, y - inner);
+            g.moveTo(x, y + inner); g.lineTo(x, y + outer);
+        }
+        graphics.lineStyle(stroke + 2.5, 0x06141a, 0.9);
+        graphics.drawCircle(x, y, ringR);
+        drawTicks(graphics);
+        graphics.lineStyle(stroke, color, 0.98);
+        graphics.drawCircle(x, y, ringR);
+        drawTicks(graphics);
+        if (typeof graphics.beginFill === 'function' && typeof graphics.endFill === 'function') {
+            graphics.lineStyle(1.2, 0x06141a, 0.95);
+            graphics.beginFill(0xffffff, 1);
+            graphics.drawCircle(x, y, dotR);
+            graphics.endFill();
+        } else {
+            graphics.lineStyle(stroke, 0xffffff, 1);
+            graphics.drawCircle(x, y, dotR);
+        }
+        return ringR;
+    }
+    function renderTopEndpoints(entry, host, topMapping, p0, p1) {
+        var guide = entry.guide;
+        var topShape = entry.topShape;
+        var units = guide.m_cUnitConverter;
+        var graphics = topShape.graphics;
+        graphics.clear();
+        var hostScale = Math.sqrt((p1.x - p0.x) * (p1.x - p0.x) + (p1.y - p0.y) * (p1.y - p0.y)) || 1;
+        var ballVisualRadius = units.getVisualSize(entry.ballRadius) * hostScale;
+        var scaledLineWidth = entry.lineWidth * hostScale;
+        var mapped = [];
+        for (var i = 0; i < entry.endpoints.length; i++) {
+            var ep = entry.endpoints[i];
+            var vx = units.getVisualXPosition(ep.x);
+            var vy = units.getVisualYPosition(ep.y);
+            var pos = mapToHost(guide, host, vx, vy);
+            var ringR = drawEndpointMarker(graphics, pos.x, pos.y, ballVisualRadius, scaledLineWidth, ep.color, ep.foul);
+            mapped.push({hx: pos.x, hy: pos.y, ringR: ringR});
+        }
+        if (mapped.length === 2) {
+            var dx = mapped[1].hx - mapped[0].hx;
+            var dy = mapped[1].hy - mapped[0].hy;
+            if (dx * dx + dy * dy < 9) {
+                var outerR = mapped[1].ringR + 2.8;
+                var stroke = Math.max(2, scaledLineWidth * 0.9);
+                graphics.lineStyle(stroke + 2.5, 0x06141a, 0.9);
+                graphics.drawCircle(mapped[1].hx, mapped[1].hy, outerR);
+                graphics.lineStyle(stroke, 0xffd479, 0.98);
+                graphics.drawCircle(mapped[1].hx, mapped[1].hy, outerR);
+            }
+        }
+        topShape.__poolGuideMapping = topMapping;
+    }
+    function syncTopShape(entry) {
+        if (!entry || !entry.topShape) { return; }
+        if (!entry.hasEndpoints || !isGuideDisplayed(entry.guide, entry.topShape)) {
+            entry.topShape.visible = false;
+            return;
+        }
+        var host = resolveTopHost(entry.guide);
+        ensureOnTop(entry.topShape, host);
+        var p0 = mapToHost(entry.guide, host, 0, 0);
+        var p1 = mapToHost(entry.guide, host, 1, 0);
+        var topMapping = [entry.baseMapping || '', host ? 1 : 0, p0.x, p0.y, p1.x, p1.y].join('|');
+        if (entry.topShape.__poolGuideMapping !== topMapping) {
+            renderTopEndpoints(entry, host, topMapping, p0, p1);
+        }
+        entry.topShape.visible = true;
+    }
     function drawBankPlan(guide, plan, alpha) {
-        var shape = overlayFor(guide, true);
+        state.drawStamp++;
+        var entry = overlayEntry(guide, true);
+        var shape = entry.shape;
+        var topShape = entry.topShape;
         var graphics = shape.graphics;
         var units = guide.m_cUnitConverter;
         var width = guide.lineSize || 2;
+        var mapping = [units.getVisualXPosition(0), units.getVisualXPosition(1),
+            units.getVisualYPosition(0), units.getVisualYPosition(1), width, alpha].join('|');
         graphics.clear();
         function draw(segments, color) {
             graphics.lineStyle(width, color, alpha);
@@ -504,6 +716,24 @@
         }
         shape.visible = true;
         if (shape.parent !== guide) { guide.addChild(shape); }
+        var host = resolveTopHost(guide);
+        var p0 = mapToHost(guide, host, 0, 0);
+        var p1 = mapToHost(guide, host, 1, 0);
+        var topMapping = [mapping, host ? 1 : 0, p0.x, p0.y, p1.x, p1.y].join('|');
+        entry.endpoints = collectEndpoints(plan);
+        entry.hasEndpoints = entry.endpoints.length > 0;
+        var cueBall = typeof guide.getCueBall === 'function' ? guide.getCueBall() : guide.m_cTable && guide.m_cTable.cueBall;
+        entry.ballRadius = cueBall && isFinite(cueBall.radius) ? cueBall.radius : 1;
+        entry.lineWidth = width;
+        entry.baseMapping = mapping;
+        if (entry.hasEndpoints) {
+            renderTopEndpoints(entry, host, topMapping, p0, p1);
+        } else {
+            topShape.graphics.clear();
+            topShape.__poolGuideMapping = topMapping;
+        }
+        ensureOnTop(topShape, host);
+        topShape.visible = entry.hasEndpoints && isGuideDisplayed(guide, topShape);
         // Keep only scalar/coordinate diagnostics; never retain a live ball in status.
         plan.contact = plan.contact ? {x: plan.contact.x, y: plan.contact.y, radius: plan.contact.radius} : null;
         state.lastPrediction = plan;
@@ -532,8 +762,8 @@
     }
     function drawFactory(original) {
         return function () {
-            var overlay = overlayFor(this, false);
-            if (overlay) { overlay.graphics.clear(); overlay.visible = false; }
+            var entry = overlayEntry(this, false);
+            hideOverlayEntry(entry);
             if (this._isGuanZhan) { return original.apply(this, arguments); }
             var hadFlag = Object.prototype.hasOwnProperty.call(this, '_isOpenFuZhu');
             var savedFlag = this._isOpenFuZhu;
@@ -550,8 +780,7 @@
                         }
                     } catch (error) {
                         state.bankError = String(error);
-                        overlay = overlayFor(this, false);
-                        if (overlay) { overlay.graphics.clear(); overlay.visible = false; }
+                        hideOverlayEntry(overlayEntry(this, false));
                     }
                 }
                 return original.apply(this, arguments);
@@ -562,6 +791,19 @@
             }
         };
     }
+    function updateGuideFactory(original) {
+        return function () {
+            var before = state.drawStamp;
+            try { return original.apply(this, arguments); }
+            finally {
+                var entry = overlayEntry(this, false);
+                if (entry) {
+                    if (state.drawStamp === before) { hideOverlayEntry(entry); }
+                    else { syncTopShape(entry); }
+                }
+            }
+        };
+    }
     for (var n = 0; n < constructors.length; n++) {
         var ctor = constructors[n];
         if (typeof ctor !== 'function') { continue; }
@@ -569,6 +811,7 @@
         replace(ctor, 'calculateGuideLength2', lengthFactory);
         replace(ctor.prototype, 'drawGuideLessSharpAngle', drawFactory);
         replace(ctor.prototype, 'drawGuideLessSharpAngle2', drawFactory);
+        replace(ctor.prototype, 'updateGuide', updateGuideFactory);
     }
     if (hasPocketOption(settings)) { installPocketHooks(state); }
     // Pure selection for the separate physics preview. Callers remove only matching clones.
@@ -604,6 +847,11 @@
         state.settings.bankCount = count;
         state.lastPrediction = null;
         state.bankError = null;
+        if (!state.settings.bankPrediction) {
+            for (var o = 0; o < state.overlays.length; o++) {
+                hideOverlayEntry(state.overlays[o]);
+            }
+        }
         if (root.__poolGuidePhysics) {
             var guides = discoverGuides();
             for (var i = 0; i < guides.length; i++) { root.__poolGuidePhysics.invalidate(guides[i]); }

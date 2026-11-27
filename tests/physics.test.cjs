@@ -280,3 +280,16 @@ test('zero translation with remaining draw spin still resumes the cue path', () 
     assert.ok(stoppedWithDraw);
     assert.ok(plan.cue.some(line => line[0] > 130 && line[2] < line[0] - .01));
 });
+
+test('backspin draw reversing behind the cue ball renders top-layer endpoint markers for both paths', () => {
+    const f = physics([[140, 80]]);
+    f.guide._gameView.poolCanvas.englishControl.englishY = 1;
+    const plan = calculate(f);
+    const lastCue = plan.cue[plan.cue.length - 1];
+    const lastTarget = plan.target[plan.target.length - 1];
+    assert.ok(lastCue[2] < f.cue.position.x);
+    const top = f.s.__poolGuideExtender.overlays[0].topShape;
+    assert.equal(top.visible, true);
+    assert.ok(top.graphics.circles.some(c => Math.abs(c[0] - lastCue[2]) < 1e-6 && Math.abs(c[1] - lastCue[3]) < 1e-6));
+    assert.ok(top.graphics.circles.some(c => Math.abs(c[0] - lastTarget[2]) < 1e-6 && Math.abs(c[1] - lastTarget[3]) < 1e-6));
+});

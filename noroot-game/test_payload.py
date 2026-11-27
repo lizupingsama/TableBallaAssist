@@ -310,6 +310,56 @@ assert.equal(f.get('poolguide-cue-expand'), null);
 assert.equal(f.get('poolguide-cue-options'), null);
 """)
 
+    def test_top_endpoint_markers_are_embedded_as_valid_es5_for_coexist_package(self):
+        self.run_js(r"""
+const acorn = require(path.resolve('../node_modules/acorn'));
+acorn.parse(input.payload, {ecmaVersion: 5});
+const f = setup(new Map(), 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+const shapeGraphics = () => ({
+    lines: [], circles: [],
+    clear() { this.lines = []; this.circles = []; },
+    lineStyle() {}, beginFill() {}, endFill() {},
+    moveTo(x, y) { this.start = [x, y]; },
+    lineTo(x, y) { this.lines.push([...this.start, x, y]); },
+    drawCircle(...circle) { this.circles.push(circle); }
+});
+f.s.egret.Shape = function () { this.graphics = shapeGraphics(); };
+f.s.egret.Event.REMOVED_FROM_STAGE = 'removedFromStage';
+f.s.egret.Event.ENTER_FRAME = 'enterFrame';
+f.s.LogicalBall = class {
+    constructor(number = 0, radius = 2, classification = 0) {
+        this.number = number; this.radius = radius; this.classification = classification;
+        this.position = {x: 0, y: 0}; this.velocity = {x: 0, y: 0}; this.spin = {x: 0, y: 0, z: 0};
+        this.state = 1;
+    }
+    init(number, radius, classification) { this.number = number; this.radius = radius; this.classification = classification; }
+};
+f.s.LogicalBall.nSTATE_IN_PLAY = 1;
+f.s.LogicalBall.BALL_CLASSIFICATION_VIRTUAL = -2;
+f.s.PoolMath = {ballLineCollision(ball) { ball.velocity.x *= -1; }, ballBallCollision() {}};
+f.s.VisualGuide.prototype.drawGuideLessSharpAngle = function () {};
+const gameView = {children: [], addChild(c) { c.parent = this; this.children.push(c); }, removeChild(c) { c.parent = null; this.children = this.children.filter(i => i !== c); }};
+const cue = new f.s.LogicalBall(0, 2, 0); cue.position = {x: 40, y: 80};
+f.guide.m_cTable = {
+    cueBall: cue, m_cBalls: [cue],
+    m_cTableCollisionBounds: {left: 0, right: 400, top: 0, bottom: 200},
+    m_cTableProperties: {pockets: [], pocketRadius: 8},
+    findFirstCollisionBall: () => ({__gameClass: 'BallLineCollision', time: 10, theta: Math.PI / 2})
+};
+f.s.egret.is = (hit, name) => hit && hit.__gameClass === name;
+f.guide._gameView = gameView;
+f.guide.m_cUnitConverter = {getVisualXPosition: v => v, getVisualYPosition: v => v, getVisualSize: v => v};
+f.guide.children = [];
+f.guide.addChild = function (c) { c.parent = this; this.children.push(c); };
+f.guide.removeChild = function (c) { c.parent = null; this.children = this.children.filter(i => i !== c); };
+f.run();
+f.guide.drawGuideLessSharpAngle(0, .5);
+const entry = f.s.__poolGuideExtender.overlays[0];
+assert.equal(entry.topShape.parent, gameView);
+assert.equal(entry.topShape.visible, true);
+assert.ok(entry.topShape.graphics.circles.length >= 3);
+""", package_name="io.lizuping.poolguide.game")
+
 
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
