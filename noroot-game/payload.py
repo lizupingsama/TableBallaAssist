@@ -23,6 +23,14 @@ DEFAULT_SETTINGS = {
     "firstHitPocket": False,
     "snookerAllReds": False,
     "eightBallAllButBlack": False,
+    "autoBreak": False,
+    "autoLagLeftRail": False,
+    "autoEightBall": False,
+    "autoEightStyle": "steady",
+    "autoRankMatch": False,
+    "autoWuJin": False,
+    "autoWuJinLoop": False,
+    "autoSnooker": False,
 }
 
 

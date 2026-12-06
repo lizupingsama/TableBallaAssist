@@ -13,14 +13,21 @@
     function inputs(guide, angle) {
         return root.__poolGuideReadShotInputs(guide, angle);
     }
+    function isLuckShoot() {
+        return !!(root.BaseDef && root.GameType && root.GameType.LUCK_SHOOT !== undefined &&
+            root.BaseDef.gameType === root.GameType.LUCK_SHOOT &&
+            typeof root.Table.calculateBotShot === 'function' &&
+            root.PoolMath && root.PoolMath.CUE_PROPERTIES_MAX_POWER > 0);
+    }
     function signature(guide, shot, settings) {
         var balls = guide.m_cTable.m_cBalls;
-        var values = [shot.angle, shot.power, shot.englishX, shot.englishY, settings.bankCount, settings.firstHitPocket,
+        var values = [root.BaseDef && root.BaseDef.gameType, shot.angle, shot.power, shot.maxPower,
+            shot.englishX, shot.englishY, settings.bankCount, settings.firstHitPocket,
             settings.snookerAllReds, settings.eightBallAllButBlack,
             settings.showSplit, guide._isOpenFuZhu, guide._setTargetBallNum, guide.m_bBadContactEnabled,
             guide.m_nLegalContactClass, String(guide.m_nLegalContactClassArr)];
         for (var i = 0; i < balls.length; i++) {
-            values.push(balls[i].number, balls[i].position.x, balls[i].position.y, balls[i].radius, balls[i].state);
+            values.push(balls[i].number, balls[i].position.x, balls[i].position.y, balls[i].radius, balls[i].state, balls[i].mass);
         }
         return values.join('|');
     }
@@ -152,7 +159,7 @@
         var cueIndex = table.m_cBalls.indexOf(cue);
         if (cueIndex < 0 || !table.m_cTableShape || !table.m_cTableCollisionBounds) { return null; }
         var shot = inputs(guide, angle);
-        var shotKey = JSON.stringify(shot);
+        var shotKey = JSON.stringify(shot) + '|' + String(root.BaseDef && root.BaseDef.gameType);
         var key = signature(guide, shot, settings);
         var options = [settings.firstHitPocket, settings.snookerAllReds, settings.eightBallAllButBlack].join('|');
         var cache = guide[CACHE];
@@ -168,9 +175,19 @@
         sim.m_cShotResults.clear();
         sim.setTableData(table.m_cTableProperties.pocketRadius, table.m_cTableShape, table.m_cTableProperties.pockets);
         sim.setBalls(table.m_cBalls, null, 0, false);
+        for (var m = 0; m < table.m_cBalls.length; m++) {
+            var srcBall = table.m_cBalls[m];
+            if (srcBall && sim.m_cBalls[m] && isFinite(srcBall.mass) && srcBall.mass > 0) {
+                sim.m_cBalls[m].mass = srcBall.mass;
+            }
+        }
         sim.resetBalls();
         var ball = sim.m_cBalls[cueIndex];
-        root.Table.calculateShot(ball, shot.power, angle, shot.englishX, shot.englishY);
+        if (isLuckShoot()) {
+            root.Table.calculateBotShot(ball, shot.power, angle, shot.englishX, shot.englishY);
+        } else {
+            root.Table.calculateShot(ball, shot.power, angle, shot.englishX, shot.englishY);
+        }
         var plan = {cue: [], target: [], cueBanks: 0, targetBanks: 0, pocketStops: 0,
             contact: null, foul: false, model: 'game-physics', shot: shot, truncated: false};
         var data = {cue: role(ball), target: null, limit: settings.bankCount || 3,

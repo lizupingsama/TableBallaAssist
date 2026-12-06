@@ -105,6 +105,15 @@ assert.equal(state.settings.firstHitPocket, false);
 assert.equal(f.get('poolguide-line-options').style.display, 'none');
 f.get('poolguide-line-expand').fire();
 assert.equal(f.get('poolguide-line-options').style.display, 'block');
+assert.match(f.get('poolguide-live-controls').style.cssText, /max-height:/);
+assert.match(f.get('poolguide-live-controls').style.cssText, /overflow-y:auto/);
+assert.match(f.get('poolguide-pocket-options').style.cssText, /max-height:/);
+assert.match(f.get('poolguide-pocket-options').style.cssText, /overflow-y:auto/);
+assert.equal(f.get('poolguide-pocket-options').style.display, 'none');
+f.get('poolguide-pocket-expand').fire();
+assert.equal(f.get('poolguide-pocket-options').style.display, 'block');
+f.get('poolguide-pocket-expand').fire();
+assert.equal(f.get('poolguide-pocket-options').style.display, 'none');
 """)
 
     def test_game_controls_change_live_behavior_and_restore_after_relaunch(self):
@@ -134,6 +143,41 @@ assert.equal(state.settings.bankCount, 4);
 f.get('poolguide-toggle-firstHitPocket').fire();
 assert.equal(state.settings.firstHitPocket, true);
 assert.equal(state.pocketHooks, true);
+assert.ok(f.get('poolguide-toggle-autoEightBall'), 'autoEightBall toggle must exist');
+assert.equal(state.settings.autoEightBall, false);
+assert.equal(state.settings.autoEightStyle, 'steady');
+assert.equal(f.s.__poolGuideEightBallAuto.getStyleMode(), 'steady');
+assert.ok(f.get('poolguide-style-steady'), 'steady style button must exist');
+assert.ok(f.get('poolguide-style-aggressive'), 'aggressive style button must exist');
+assert.equal(f.get('poolguide-style-steady').attributes['aria-pressed'], 'true');
+assert.equal(f.get('poolguide-style-aggressive').attributes['aria-pressed'], 'false');
+f.get('poolguide-toggle-autoEightBall').fire();
+assert.equal(state.settings.autoEightBall, true);
+f.get('poolguide-style-aggressive').fire();
+assert.equal(state.settings.autoEightStyle, 'aggressive');
+assert.equal(f.s.__poolGuideEightBallAuto.getStyleMode(), 'aggressive');
+assert.equal(f.get('poolguide-style-aggressive').attributes['aria-pressed'], 'true');
+assert.equal(f.get('poolguide-style-steady').attributes['aria-pressed'], 'false');
+assert.match(f.get('poolguide-status').textContent, /激进/);
+assert.ok(f.get('poolguide-toggle-autoRankMatch'), 'autoRankMatch toggle must exist');
+assert.equal(state.settings.autoRankMatch, false);
+f.get('poolguide-toggle-autoRankMatch').fire();
+assert.equal(state.settings.autoRankMatch, true);
+assert.ok(f.get('poolguide-toggle-autoWuJin'), 'autoWuJin toggle must exist');
+assert.ok(f.get('poolguide-toggle-autoWuJinLoop'), 'autoWuJinLoop toggle must exist');
+assert.ok(f.get('poolguide-toggle-autoSnooker'), 'autoSnooker toggle must exist');
+assert.equal(state.settings.autoWuJin, false);
+assert.equal(state.settings.autoWuJinLoop, false);
+assert.equal(state.settings.autoSnooker, false);
+f.get('poolguide-toggle-autoWuJin').fire();
+f.get('poolguide-toggle-autoWuJinLoop').fire();
+f.get('poolguide-toggle-autoSnooker').fire();
+assert.equal(state.settings.autoWuJin, true);
+assert.equal(state.settings.autoWuJinLoop, true);
+assert.equal(state.settings.autoSnooker, true);
+assert.match(f.get('poolguide-status').textContent, /全自动无尽/);
+assert.match(f.get('poolguide-status').textContent, /无尽循环/);
+assert.match(f.get('poolguide-status').textContent, /全自动斯诺克/);
 f.get('poolguide-controls-hide').fire();
 assert.equal(f.get('poolguide-live-controls').style.display, 'none');
 const again = setup(f.saved); again.run();
@@ -148,6 +192,13 @@ assert.equal(restored.bankCount, 4);
 assert.equal(restored.firstHitPocket, true);
 assert.equal(restored.snookerAllReds, false);
 assert.equal(restored.eightBallAllButBlack, false);
+assert.equal(restored.autoEightBall, true);
+assert.equal(restored.autoEightStyle, 'aggressive');
+assert.equal(again.s.__poolGuideEightBallAuto.getStyleMode(), 'aggressive');
+assert.equal(restored.autoRankMatch, true);
+assert.equal(restored.autoWuJin, true);
+assert.equal(restored.autoWuJinLoop, true);
+assert.equal(restored.autoSnooker, true);
 assert.equal(again.get('poolguide-live-controls').style.display, 'none');
 again.get('poolguide-controls-show').fire();
 assert.equal(again.get('poolguide-live-controls').style.display, '');
@@ -358,6 +409,306 @@ const entry = f.s.__poolGuideExtender.overlays[0];
 assert.equal(entry.topShape.parent, gameView);
 assert.equal(entry.topShape.visible, true);
 assert.ok(entry.topShape.graphics.circles.length >= 3);
+""", package_name="io.lizuping.poolguide.game")
+
+    def test_noroot_tuiqiu_shows_own_cue_guide_and_skips_other_player_cue(self):
+        self.run_js(r"""
+const f = setup(new Map(), 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+const shapeGraphics = () => ({
+    lines: [], circles: [],
+    clear() { this.lines = []; this.circles = []; },
+    lineStyle() {}, beginFill() {}, endFill() {},
+    moveTo(x, y) { this.start = [x, y]; },
+    lineTo(x, y) { this.lines.push([...this.start, x, y]); },
+    drawCircle(...circle) { this.circles.push(circle); }
+});
+f.s.egret.Shape = function () { this.graphics = shapeGraphics(); };
+f.s.egret.Event.REMOVED_FROM_STAGE = 'removedFromStage';
+f.s.egret.Event.ENTER_FRAME = 'enterFrame';
+f.s.egret.is = (hit, name) => hit && hit.__gameClass === name;
+f.s.LogicalBall = class {
+    constructor(number = 0, radius = 2, classification = 0) {
+        this.number = number; this.radius = radius; this.classification = classification;
+        this.position = {x: 0, y: 0}; this.velocity = {x: 0, y: 0}; this.spin = {x: 0, y: 0, z: 0};
+        this.state = 1;
+    }
+    init(number, radius, classification) { this.number = number; this.radius = radius; this.classification = classification; }
+};
+f.s.LogicalBall.nSTATE_IN_PLAY = 1;
+f.s.LogicalBall.BALL_CLASSIFICATION_VIRTUAL = -2;
+f.s.PoolMath = {CUE_PROPERTIES_MAX_POWER: 350, ballLineCollision(ball) { ball.velocity.x *= -1; }, ballBallCollision() {}};
+
+function VisualCue(gameView, guide) {
+    this._gameView = gameView;
+    this.m_cVisualGuide = guide;
+    this.$visible = false;
+    this.alpha = 1;
+    this.power = 0;
+    this.logicalRotation = 0;
+}
+Object.defineProperty(VisualCue.prototype, 'visible', {
+    get() { return this.$visible; },
+    set(v) {
+        this.$visible = v;
+        if (this.m_cVisualGuide) {
+            this.m_cVisualGuide.visible = v;
+            if (this._gameView.myChairId > 0 && this._gameView._curChairId != this._gameView.myChairId) {
+                this.m_cVisualGuide.visible = false;
+            }
+        }
+    },
+    enumerable: true,
+    configurable: true
+});
+f.s.VisualCue = VisualCue;
+
+const ownBall = new f.s.LogicalBall(0, 2, 0); ownBall.position = {x: -63.5, y: 30};
+const oppBall = new f.s.LogicalBall(0, 2, 0); oppBall.position = {x: -63.5, y: -30};
+const table = {
+    cueBall: ownBall, _isTuiQiu: true, m_cBalls: [ownBall, oppBall],
+    m_cTableCollisionBounds: {left: -127, right: 127, top: -63.5, bottom: 63.5},
+    m_cTableProperties: {pockets: [], pocketRadius: 8},
+    findFirstCollisionBall(ball) {
+        return ball.velocity.x > 0
+            ? {__gameClass: 'BallLineCollision', time: 125 - ball.position.x, theta: Math.PI / 2}
+            : {__gameClass: 'BallLineCollision', time: ball.position.x + 125, theta: Math.PI / 2};
+    }
+};
+const gameView = {
+    myChairId: 2, _curChairId: undefined, _isAddGame: true,
+    _chairUsers: [null, {id: 11}, {id: 22}],
+    rule: {isTuiQiu: true, table},
+    children: [],
+    addChild(c) { c.parent = this; this.children.push(c); },
+    removeChild(c) { c.parent = null; this.children = this.children.filter(i => i !== c); }
+};
+const ownGuide = Object.create(f.s.VisualGuide.prototype);
+const otherGuide = Object.create(f.s.VisualGuide.prototype);
+const ownCue = new VisualCue(gameView, ownGuide);
+const otherCue = new VisualCue(gameView, otherGuide);
+otherCue.power = 111;
+gameView.poolCanvas = {visualCue: ownCue, otherPlayerCue: otherCue, rules: gameView.rule, englishControl: {englishX: 0, englishY: 0}};
+
+for (const [g, cue, ball] of [[ownGuide, ownCue, ownBall], [otherGuide, otherCue, oppBall]]) {
+    g._gameView = gameView;
+    g.visualCue = cue;
+    g._cueBall = ball;
+    g.getCueBall = () => ball;
+    g.m_cTable = table;
+    g.m_cUnitConverter = {getVisualXPosition: v => v, getVisualYPosition: v => v, getVisualSize: v => v};
+    g.children = [];
+    g.addChild = function (c) { c.parent = this; this.children.push(c); };
+    g.removeChild = function (c) { c.parent = null; this.children = this.children.filter(i => i !== c); };
+    g.updateGuide = function () { this.drawGuideLessSharpAngle(cue.logicalRotation, .5); };
+}
+f.s.egret.MainContext.instance.stage.$children = [ownGuide, otherGuide];
+
+f.run();
+ownCue.visible = true;
+otherCue.visible = true;
+assert.equal(ownGuide.visible, true);
+assert.equal(otherGuide.visible, false);
+
+ownGuide.updateGuide();
+const ownPlan = f.s.__poolGuideExtender.lastPrediction;
+assert.ok(ownPlan);
+assert.equal(ownPlan.cue[0][1], 30);
+
+// Opponent guide updates and 200ms timer ticks must not overwrite our plan or show an overlay.
+otherGuide.updateGuide();
+for (const tick of f.intervals.values()) { tick(); }
+assert.equal(otherGuide.children.length, 0);
+assert.equal(f.s.__poolGuideExtender.lastPrediction.cue[0][1], 30);
+const entry = f.s.__poolGuideExtender.overlays[0];
+assert.equal(entry.guide, ownGuide);
+assert.equal(entry.topShape.visible, true);
+""", package_name="io.lizuping.poolguide.game")
+
+    def test_noroot_luck_shoot_uses_calculate_bot_shot(self):
+        self.run_js(r"""
+const f = setup(new Map(), 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+const shapeGraphics = () => ({
+    lines: [], circles: [],
+    clear() { this.lines = []; this.circles = []; },
+    lineStyle() {}, beginFill() {}, endFill() {},
+    moveTo(x, y) { this.start = [x, y]; },
+    lineTo(x, y) { this.lines.push([...this.start, x, y]); },
+    drawCircle(...circle) { this.circles.push(circle); }
+});
+f.s.egret.Shape = function () { this.graphics = shapeGraphics(); };
+f.s.egret.Event.REMOVED_FROM_STAGE = 'removedFromStage';
+f.s.egret.Event.ENTER_FRAME = 'enterFrame';
+f.s.egret.is = (hit, name) => hit && hit.__gameClass === name;
+f.s.PoolMath.CUE_PROPERTIES_MAX_POWER = 350;
+f.s.PoolMath.ALMOST_ZERO = 1e-6;
+f.s.PoolMath.TWO_DIV_SEVEN = 2 / 7;
+f.s.PoolMath.FIVE_DIV_TWO = 5 / 2;
+f.s.PoolMath.COEFFICIENT_OF_SLIDING_FRICTION = 0.2;
+f.s.PoolMath.COEFFICIENT_OF_ROLLING_FRICTION = 0.014;
+f.s.PoolMath.COEFFICIENT_OF_SPINNING_FRICTION = 0.044;
+f.s.PoolMath.GRAVITATIONAL_FORCE = 980;
+f.s.PoolMath.tableBallFriction = function (ball, dt) {
+    if (!ball.isMovingOrSpinning()) { return; }
+    const decel = f.s.PoolMath.COEFFICIENT_OF_ROLLING_FRICTION * f.s.PoolMath.GRAVITATIONAL_FORCE * dt;
+    const speed = Math.hypot(ball.velocity.x, ball.velocity.y);
+    if (speed <= decel) {
+        ball.velocity.x = 0; ball.velocity.y = 0; ball.spin.x = 0; ball.spin.y = 0; ball.spin.z = 0;
+    } else {
+        const scale = 1 - decel / speed;
+        ball.velocity.x *= scale; ball.velocity.y *= scale;
+    }
+};
+let shotCalls = 0, botShotCalls = 0;
+f.s.Table = function () {};
+f.s.Table.calculateShot = function (ball, power, angle) {
+    shotCalls++;
+    ball.velocity.x = Math.cos(angle) * power;
+    ball.velocity.y = Math.sin(angle) * power;
+};
+f.s.Table.calculateBotShot = function (ball, power, angle) {
+    botShotCalls++;
+    const o = power / f.s.PoolMath.CUE_PROPERTIES_MAX_POWER;
+    const speed = (1 - Math.sqrt(1 - o)) * f.s.PoolMath.CUE_PROPERTIES_MAX_POWER;
+    ball.velocity.x = Math.cos(angle) * speed;
+    ball.velocity.y = Math.sin(angle) * speed;
+};
+f.s.TableTest = function () {
+    this.m_cBalls = [];
+    this.m_cShotResults = {clear() {}};
+};
+f.s.TableTest.prototype.init = function () {};
+f.s.TableTest.prototype.setTableData = function () {};
+f.s.TableTest.prototype.setBalls = function (balls) {
+    this.m_cBalls = balls.map(b => ({
+        number: b.number, radius: b.radius, classification: b.classification, state: b.state,
+        position: {x: b.position.x, y: b.position.y},
+        velocity: {x: 0, y: 0},
+        spin: {x: 0, y: 0, z: 0},
+        onTable: true,
+        isMovingOrSpinning() { return this.velocity.x !== 0 || this.velocity.y !== 0; },
+        stopMoving() { this.velocity.x = 0; this.velocity.y = 0; }
+    }));
+};
+f.s.TableTest.prototype.resetBalls = function () {};
+f.s.TableTest.prototype.process = function (dt) {
+    const b = this.m_cBalls[0];
+    b.position.x += b.velocity.x * dt;
+    b.position.y += b.velocity.y * dt;
+    this.rotateBalls(dt);
+    return b.isMovingOrSpinning();
+};
+const cue = {
+    number: 0, radius: 2, classification: 0, state: 1,
+    position: {x: -100, y: 0}, velocity: {x: 0, y: 0}, spin: {x: 0, y: 0, z: 0}
+};
+f.s.LogicalBall.nSTATE_IN_PLAY = 1;
+f.s.LogicalBall.nSTATE_IN_POCKET_BEFORE = 6;
+f.s.LogicalBall.BALL_CLASSIFICATION_VIRTUAL = -2;
+f.s.GameType = {BALL_8: '8ball', LUCK_SHOOT: 'luckshoot'};
+f.s.BaseDef = {gameType: 'luckshoot'};
+f.guide.m_cTable = {
+    cueBall: cue, m_cBalls: [cue],
+    m_cTableShape: [{x: -200, y: -100}, {x: 2000, y: -100}, {x: 2000, y: 100}, {x: -200, y: 100}],
+    m_cTableCollisionBounds: {left: -200, right: 2000, top: -100, bottom: 100},
+    m_cTableProperties: {pockets: [], pocketRadius: 8, length: 2200, width: 200}
+};
+f.guide._gameView = {poolCanvas: {englishControl: {englishX: 0, englishY: 0}}, addChild() {}, removeChild() {}};
+f.guide.visualCue = {power: 175, visible: true, setRotationRate() {}};
+f.guide.m_cUnitConverter = {getVisualXPosition: v => v, getVisualYPosition: v => v, getVisualSize: v => v};
+f.guide.children = [];
+f.guide.addChild = function (c) { c.parent = this; this.children.push(c); };
+f.guide.removeChild = function (c) { c.parent = null; this.children = this.children.filter(i => i !== c); };
+f.guide.m_nAimAngle = 0;
+f.guide.updateGuide = function () { this.lastDraw = this.drawGuideLessSharpAngle(this.m_nAimAngle, .5); };
+f.run();
+assert.ok(botShotCalls >= 1);
+assert.equal(shotCalls, 0);
+const cachedCalls = botShotCalls;
+f.guide.drawGuideLessSharpAngle(0, .5);
+assert.equal(botShotCalls, cachedCalls);
+assert.equal(shotCalls, 0);
+const luckEnd = f.s.__poolGuideExtender.lastPrediction.cue.at(-1)[2];
+f.s.BaseDef.gameType = '8ball';
+f.guide.drawGuideLessSharpAngle(0, .5);
+assert.equal(shotCalls, 1);
+const normalEnd = f.s.__poolGuideExtender.lastPrediction.cue.at(-1)[2];
+assert.ok(luckEnd < normalEnd);
+""", package_name="io.lizuping.poolguide.game")
+
+    def test_embedded_loader_suppresses_startup_gift_ad_popups_and_restores(self):
+        self.run_js(r"""
+const acorn = require(path.resolve('../node_modules/acorn'));
+acorn.parse(input.payload, {ecmaVersion: 5});
+
+const f = setup(new Map(), 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+const firstRechargeModelInst = { id: 'first-recharge' };
+let enterSceneCalls = 0;
+const pushed = [];
+const closed = [];
+const tipsMod = { removeEventListener() {}, closeWindow() {} };
+const otherMod = { removeEventListener() {}, closeWindow() {} };
+
+f.s.FirstRechargeModelNew = { instance: firstRechargeModelInst };
+f.s.GuideManager = { instance: { enterScene() { enterSceneCalls++; } } };
+f.s.LoginModel = { instance: { getRankBuyId: 1002 } };
+f.s.ModuleManager = { tipsManagerModule: tipsMod };
+f.s.UIManager = {
+    instance: {
+        getWindowByClassName(name) {
+            return { close() { closed.push(name); } };
+        }
+    }
+};
+
+function IndexView() { this.isOpen = false; this._model = null; }
+const origOpenAdWindow = function () { pushed.push({ wdClassName: 'TipsManagerView' }); this.isOpen = true; };
+const origUpdataRankGiftSate = function () { pushed.push({ wdClassName: 'RankEndView' }); };
+IndexView.prototype.openAdWindow = origOpenAdWindow;
+IndexView.prototype.updataRankGiftSate = origUpdataRankGiftSate;
+f.s.IndexView = IndexView;
+
+const origPush = function (item) {
+    pushed.push(item);
+    f.s.PopupWindowManager._popDataArr.push(item);
+};
+f.s.PopupWindowManager = function () {};
+f.s.PopupWindowManager._curOpenData = { module: tipsMod, wdType: 'adTipsView', wdClassName: 'TipsManagerView' };
+f.s.PopupWindowManager._popDataArr = [
+    { module: otherMod, wdClassName: 'FirstRechargeView' },
+    { module: otherMod, wdClassName: 'LevelRewardView' }
+];
+f.s.PopupWindowManager.push = origPush;
+f.s.PopupWindowManager.onWindowOpenComplete = function () {};
+f.s.PopupWindowManager.delayPlayNext = function () {};
+
+f.run();
+assert.equal(f.s.__poolGuideEmbeddedDocument.phase, 'installed');
+assert.equal(f.s.PopupWindowManager._curOpenData, null);
+assert.deepEqual(closed, ['TipsManagerView']);
+assert.deepEqual(f.s.PopupWindowManager._popDataArr.map(i => i.wdClassName), ['LevelRewardView']);
+
+const view = new IndexView();
+view.openAdWindow();
+assert.equal(view._model, firstRechargeModelInst);
+assert.equal(enterSceneCalls, 1);
+assert.equal(view.isOpen, true);
+view.updataRankGiftSate();
+
+for (const cls of [
+    'TipsManagerView', 'FirstRechargeView', 'meiritehuiView',
+    'monthCardView', 'noviceRechargeOneView', 'CommEventView', 'RankEndView'
+]) {
+    f.s.PopupWindowManager.push({ module: otherMod, wdClassName: cls });
+}
+f.s.PopupWindowManager.push({ module: otherMod, wdClassName: 'SeasonSettlementTipsView' });
+f.s.PopupWindowManager.push({ module: otherMod, wdClassName: 'LevelRewardView' });
+assert.deepEqual(pushed.map(i => i.wdClassName), ['SeasonSettlementTipsView', 'LevelRewardView']);
+
+f.s.__poolGuideRequest = {action:'restore'};
+vm.runInContext(fs.readFileSync(path.resolve('../guide.js'), 'utf8'), f.s);
+assert.equal(IndexView.prototype.openAdWindow, origOpenAdWindow);
+assert.equal(IndexView.prototype.updataRankGiftSate, origUpdataRankGiftSate);
+assert.equal(f.s.PopupWindowManager.push, origPush);
 """, package_name="io.lizuping.poolguide.game")
 
 

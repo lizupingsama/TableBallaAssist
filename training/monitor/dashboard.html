@@ -1,0 +1,1007 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>8-Ball 自训练监控</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --bg: #f5f4ef;
+            --surface: #fcfbf7;
+            --surface-2: #ecebe5;
+            --text: #1b1d1f;
+            --muted: #646a70;
+            --line: #d4d2ca;
+            --blue: #2563b8;
+            --green: #2f7d4c;
+            --orange: #b45f13;
+            --red: #b63a37;
+            --track: rgba(100, 106, 112, 0.16);
+            --shadow: 0 8px 28px rgba(27, 29, 31, 0.08);
+            --radius: 16px;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --bg: #111315;
+                --surface: #181b1e;
+                --surface-2: #22262a;
+                --text: #edf0f2;
+                --muted: #a3abb2;
+                --line: #353a3f;
+                --blue: #78aafa;
+                --green: #73ce94;
+                --orange: #f2aa62;
+                --red: #f17b78;
+                --track: rgba(163, 171, 178, 0.16);
+                --shadow: 0 10px 34px rgba(0, 0, 0, 0.28);
+            }
+        }
+        * { box-sizing: border-box; }
+        html { background: var(--bg); color: var(--text); }
+        body {
+            margin: 0;
+            font: 14px/1.5 ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background:
+                radial-gradient(circle at 8% -10%, color-mix(in srgb, var(--blue) 18%, transparent), transparent 34%),
+                var(--bg);
+            min-height: 100vh;
+        }
+        main {
+            width: min(1180px, calc(100% - 32px));
+            margin: 0 auto;
+            padding: 28px 0 48px;
+        }
+        header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 24px;
+            margin-bottom: 20px;
+        }
+        h1, h2, h3, p { margin: 0; }
+        h1 { font-size: 28px; line-height: 1.15; font-weight: 500; letter-spacing: -0.03em; }
+        h2 { font-size: 17px; font-weight: 500; }
+        h3 { font-size: 14px; font-weight: 500; }
+        .subhead { color: var(--muted); margin-top: 6px; }
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            min-height: 34px;
+            padding: 0 12px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            color: var(--muted);
+            white-space: nowrap;
+        }
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--muted);
+        }
+        .status-pill.running .status-dot { background: var(--blue); box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 18%, transparent); }
+        .status-pill.completed .status-dot { background: var(--green); }
+        .status-pill.failed .status-dot, .status-pill.stopped .status-dot { background: var(--red); }
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 220px;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .panel {
+            background: var(--surface);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+            padding: 20px;
+        }
+        .hero-main { min-width: 0; }
+        .eyebrow {
+            color: var(--muted);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            margin-bottom: 5px;
+        }
+        .hero-title-row {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 4px;
+        }
+        .hero-title { font-size: 22px; font-weight: 500; }
+        .percent { font-size: 30px; font-weight: 500; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; }
+        .detail { color: var(--muted); min-height: 21px; }
+        .progress {
+            position: relative;
+            height: 10px;
+            overflow: hidden;
+            border-radius: 999px;
+            background: var(--track);
+            margin-top: 15px;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0;
+            border-radius: inherit;
+            background: var(--blue);
+            transition: width 500ms ease;
+        }
+        .progress.indeterminate .progress-fill {
+            width: 35%;
+            animation: travel 1.5s ease-in-out infinite;
+        }
+        @keyframes travel {
+            0% { transform: translateX(-110%); }
+            100% { transform: translateX(310%); }
+        }
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 8px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .eta-panel {
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .eta-value {
+            font-size: 26px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.03em;
+            margin: 8px 0;
+        }
+        .stage-rail {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 16px;
+        }
+        .stage-chip {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 9px 12px;
+            border-radius: 10px;
+            background: var(--surface);
+            color: var(--muted);
+            box-shadow: inset 0 0 0 1px var(--line);
+            font-size: 12px;
+        }
+        .stage-chip::before {
+            content: "";
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--line);
+        }
+        .stage-chip.done { color: var(--text); }
+        .stage-chip.done::before { background: var(--green); }
+        .stage-chip.active {
+            color: var(--text);
+            box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--blue) 55%, var(--line));
+            background: color-mix(in srgb, var(--blue) 8%, var(--surface));
+        }
+        .stage-chip.active::before { background: var(--blue); }
+        .stage-chip.error { color: var(--red); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--red) 55%, var(--line)); }
+        .stage-chip.error::before { background: var(--red); }
+        .grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.55fr) minmax(280px, 0.8fr);
+            gap: 16px;
+            align-items: start;
+        }
+        .stack { display: grid; gap: 16px; }
+        .section-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .section-note { color: var(--muted); font-size: 12px; }
+        .chart-shell {
+            position: relative;
+            min-height: 290px;
+        }
+        #fitness-chart {
+            display: block;
+            width: 100%;
+            height: 290px;
+        }
+        .empty {
+            display: grid;
+            place-items: center;
+            min-height: 220px;
+            color: var(--muted);
+            text-align: center;
+            padding: 24px;
+        }
+        .metric-row {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .metric {
+            background: var(--surface-2);
+            border-radius: 12px;
+            padding: 12px;
+            min-width: 0;
+        }
+        .metric-label { color: var(--muted); font-size: 12px; }
+        .metric-value {
+            font-size: 20px;
+            font-weight: 500;
+            font-variant-numeric: tabular-nums;
+            margin-top: 3px;
+            overflow-wrap: anywhere;
+        }
+        .arena-list { display: grid; gap: 14px; }
+        .arena-item {
+            display: grid;
+            gap: 7px;
+            padding-bottom: 14px;
+            border-bottom: 1px solid var(--line);
+        }
+        .arena-item:last-child { border-bottom: 0; padding-bottom: 0; }
+        .arena-line {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .arena-title { font-weight: 500; }
+        .arena-rate { font-variant-numeric: tabular-nums; color: var(--muted); white-space: nowrap; }
+        .arena-track {
+            position: relative;
+            height: 8px;
+            border-radius: 999px;
+            background: var(--track);
+            overflow: hidden;
+        }
+        .arena-fill {
+            height: 100%;
+            border-radius: inherit;
+            background: var(--green);
+            width: 0;
+            transition: width 500ms ease;
+        }
+        .arena-fill.below { background: var(--orange); }
+        .threshold {
+            position: absolute;
+            top: -3px;
+            bottom: -3px;
+            left: 55%;
+            width: 2px;
+            background: var(--text);
+            opacity: 0.75;
+        }
+        .arena-meta { color: var(--muted); font-size: 12px; }
+        .timeline {
+            display: grid;
+            gap: 0;
+            max-height: 430px;
+            overflow: auto;
+            padding-right: 5px;
+        }
+        .event {
+            position: relative;
+            display: grid;
+            grid-template-columns: 72px minmax(0, 1fr);
+            gap: 12px;
+            padding: 10px 0 10px 17px;
+            border-left: 1px solid var(--line);
+        }
+        .event::before {
+            content: "";
+            position: absolute;
+            left: -4px;
+            top: 16px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: var(--blue);
+        }
+        .event.success::before { background: var(--green); }
+        .event.warning::before { background: var(--orange); }
+        .event.error::before { background: var(--red); }
+        .event-time { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+        .event-message { overflow-wrap: anywhere; }
+        details {
+            margin-top: 16px;
+            background: var(--surface);
+            border-radius: var(--radius);
+            padding: 16px 20px;
+            box-shadow: var(--shadow);
+        }
+        summary {
+            cursor: pointer;
+            font-weight: 500;
+        }
+        pre {
+            margin: 14px 0 0;
+            padding: 16px;
+            max-height: 360px;
+            overflow: auto;
+            border-radius: 12px;
+            background: var(--surface-2);
+            color: var(--text);
+            white-space: pre-wrap;
+            overflow-wrap: anywhere;
+            font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace;
+        }
+        .footer-note {
+            display: flex;
+            justify-content: space-between;
+            gap: 16px;
+            margin-top: 16px;
+            color: var(--muted);
+            font-size: 12px;
+        }
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+        @media (max-width: 850px) {
+            .hero, .grid { grid-template-columns: 1fr; }
+            .eta-panel { min-height: 130px; }
+        }
+        @media (max-width: 560px) {
+            main { width: min(100% - 20px, 1180px); padding-top: 18px; }
+            header { flex-direction: column; gap: 12px; }
+            h1 { font-size: 23px; }
+            .panel { padding: 16px; }
+            .metric-row { grid-template-columns: 1fr; }
+            .hero-title-row { align-items: flex-start; }
+            .percent { font-size: 25px; }
+            .event { grid-template-columns: 58px minmax(0, 1fr); }
+            .footer-note { flex-direction: column; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.001ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.001ms !important;
+            }
+        }
+    </style>
+</head>
+<body>
+<main>
+    <header>
+        <div>
+            <h1>8-Ball 自训练监控</h1>
+            <p class="subhead">题库生成 → CMA-ES → 自对弈 → 价值网络 → 门禁晋级</p>
+        </div>
+        <div class="status-pill" id="status-pill" aria-live="polite">
+            <span class="status-dot" aria-hidden="true"></span>
+            <span id="status-text">连接中</span>
+        </div>
+    </header>
+
+    <section class="hero" aria-label="当前训练进度">
+        <div class="panel hero-main">
+            <div class="eyebrow">当前阶段</div>
+            <div class="hero-title-row">
+                <div>
+                    <div class="hero-title" id="stage-label">等待训练</div>
+                    <div class="detail" id="stage-detail">正在连接训练状态</div>
+                </div>
+                <div class="percent" id="overall-percent">0%</div>
+            </div>
+            <div class="progress" id="overall-progress" role="progressbar" aria-label="总训练进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+                <div class="progress-fill" id="overall-progress-fill"></div>
+            </div>
+            <div class="progress-meta">
+                <span id="stage-progress-text">阶段进度：等待</span>
+                <span id="unit-progress-text"></span>
+            </div>
+        </div>
+        <div class="panel eta-panel">
+            <div>
+                <div class="eyebrow">预计剩余</div>
+                <div class="eta-value" id="eta-value">计算中</div>
+            </div>
+            <div class="section-note" id="elapsed-text">已运行 0 秒</div>
+        </div>
+    </section>
+
+    <nav class="stage-rail" aria-label="训练阶段">
+        <span class="stage-chip" data-stage="drills">40 道题库</span>
+        <span class="stage-chip" data-stage="phaseA">阶段 A</span>
+        <span class="stage-chip" data-stage="phaseB-1">阶段 B1</span>
+        <span class="stage-chip" data-stage="phaseB-2">阶段 B2</span>
+        <span class="stage-chip" data-stage="phaseB-3">阶段 B3</span>
+        <span class="stage-chip" data-stage="complete">完成</span>
+    </nav>
+
+    <div class="grid">
+        <div class="stack">
+            <section class="panel" aria-labelledby="fitness-title">
+                <div class="section-head">
+                    <div>
+                        <h2 id="fitness-title">阶段 A 进化轨迹</h2>
+                        <p class="section-note">每代最高 fitness 与迄今最佳 fitness</p>
+                    </div>
+                    <span class="section-note" id="generation-count">0 / 12 代</span>
+                </div>
+                <div class="chart-shell">
+                    <canvas id="fitness-chart" role="img" aria-label="CMA-ES 各代 fitness 趋势"></canvas>
+                    <div class="empty" id="fitness-empty">首个进化代完成后显示轨迹</div>
+                </div>
+            </section>
+
+            <section class="panel" aria-labelledby="arena-title">
+                <div class="section-head">
+                    <div>
+                        <h2 id="arena-title">门禁结果</h2>
+                        <p class="section-note" id="arena-subtitle">镜像对局胜率；55% 为晋级门槛</p>
+                    </div>
+                </div>
+                <div class="arena-list" id="arena-list">
+                    <div class="empty">暂无门禁结果</div>
+                </div>
+            </section>
+        </div>
+
+        <div class="stack">
+            <section class="panel" aria-labelledby="baseline-title">
+                <div class="section-head">
+                    <div>
+                        <h2 id="baseline-title">关键读数</h2>
+                        <p class="section-note">阶段 A 基线与拟人干净度</p>
+                    </div>
+                </div>
+                <div class="metric-row">
+                    <div class="metric">
+                        <div class="metric-label">Fitness</div>
+                        <div class="metric-value" id="metric-fitness">—</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">清台率</div>
+                        <div class="metric-value" id="metric-clear">—</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">犯规率</div>
+                        <div class="metric-value" id="metric-foul">—</div>
+                    </div>
+                </div>
+                <div class="metric-row" style="grid-template-columns: repeat(2, minmax(0, 1fr));">
+                    <div class="metric">
+                        <div class="metric-label">干净直球率</div>
+                        <div class="metric-value" id="metric-clean-direct">—</div>
+                    </div>
+                    <div class="metric">
+                        <div class="metric-label">离谱蒙进率</div>
+                        <div class="metric-value" id="metric-fluke">—</div>
+                    </div>
+                </div>
+                <div class="section-note" id="config-note">等待训练配置</div>
+            </section>
+
+            <section class="panel" aria-labelledby="events-title">
+                <div class="section-head">
+                    <div>
+                        <h2 id="events-title">过程事件</h2>
+                        <p class="section-note">最新事件在上</p>
+                    </div>
+                </div>
+                <div class="timeline" id="event-list" aria-live="polite">
+                    <div class="empty">等待训练事件</div>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <details id="log-details">
+        <summary>实时运行日志</summary>
+        <pre id="log-output" aria-live="off">等待训练日志...</pre>
+    </details>
+
+    <div class="footer-note">
+        <span>每 2 秒自动刷新</span>
+        <span id="last-update">尚未更新</span>
+    </div>
+    <p class="sr-only" id="live-summary" aria-live="polite"></p>
+</main>
+
+<script>
+(() => {
+    const refreshMs = 2000;
+    let lastState = null;
+    let lastLogCount = 0;
+    let resizeQueued = false;
+
+    const $ = (id) => document.getElementById(id);
+    const statusTextMap = {
+        idle: '等待启动',
+        running: '训练中',
+        completed: '已完成',
+        failed: '训练失败',
+        stopped: '已停止'
+    };
+
+    function formatDuration(totalSeconds) {
+        if (totalSeconds === null || totalSeconds === undefined || !Number.isFinite(totalSeconds)) return '计算中';
+        const seconds = Math.max(0, Math.round(totalSeconds));
+        if (seconds < 60) return `${seconds} 秒`;
+        const minutes = Math.floor(seconds / 60);
+        const remain = seconds % 60;
+        if (minutes < 60) return `${minutes} 分 ${remain} 秒`;
+        const hours = Math.floor(minutes / 60);
+        return `${hours} 小时 ${minutes % 60} 分`;
+    }
+
+    function formatElapsed(iso) {
+        if (!iso) return '已运行 0 秒';
+        return `已运行 ${formatDuration((Date.now() - new Date(iso).getTime()) / 1000)}`;
+    }
+
+    function formatTime(iso) {
+        if (!iso) return '—';
+        return new Intl.DateTimeFormat('zh-CN', {
+            timeZone: 'Asia/Shanghai',
+            hour: '2-digit',
+            minute: '2-digit',
+            second: '2-digit',
+            hour12: false
+        }).format(new Date(iso));
+    }
+
+    function setProgressBar(element, fill, percent, indeterminate = false) {
+        element.classList.toggle('indeterminate', !!indeterminate);
+        if (indeterminate) {
+            element.removeAttribute('aria-valuenow');
+            fill.style.width = '35%';
+            return;
+        }
+        const value = Math.max(0, Math.min(100, Number(percent) || 0));
+        element.setAttribute('aria-valuenow', String(value));
+        fill.style.width = `${value}%`;
+    }
+
+    function stagePrefix(stage) {
+        if (!stage) return 'idle';
+        if (stage.startsWith('phaseA')) return 'phaseA';
+        if (stage.startsWith('phaseB-1')) return 'phaseB-1';
+        if (stage.startsWith('phaseB-2')) return 'phaseB-2';
+        if (stage.startsWith('phaseB-3')) return 'phaseB-3';
+        return stage;
+    }
+
+    function renderStageRail(state) {
+        const cfg = state.config || {};
+        const drillCount = cfg.drillCount || 40;
+        const bIters = cfg.phaseBIterations !== undefined ? Number(cfg.phaseBIterations) : 3;
+        const stages = ['drills', 'phaseA'];
+        for (let i = 1; i <= bIters; i++) stages.push(`phaseB-${i}`);
+        stages.push('complete');
+
+        const current = stagePrefix(state.currentStage);
+        const currentIndex = stages.indexOf(current);
+        const failed = state.status === 'failed' || state.status === 'stopped';
+        document.querySelectorAll('.stage-chip').forEach((chip) => {
+            const st = chip.dataset.stage;
+            if (st === 'drills') {
+                chip.textContent = `${drillCount} 道题库`;
+            }
+            const index = stages.indexOf(st);
+            if (index < 0) {
+                chip.style.display = 'none';
+                return;
+            }
+            chip.style.display = '';
+            chip.classList.remove('done', 'active', 'error');
+            if (state.status === 'completed' || index < currentIndex) {
+                chip.classList.add('done');
+            } else if (index === currentIndex) {
+                chip.classList.add(failed ? 'error' : 'active');
+            }
+        });
+    }
+
+    function extractCleanMetrics(state) {
+        if (state.latestAudit && state.latestAudit.cleanDirectPct !== undefined) {
+            return {
+                clean: Number(state.latestAudit.cleanDirectPct),
+                fluke: Number(state.latestAudit.flukePct || 0)
+            };
+        }
+        const phaseA = state.workload && state.workload.phaseA;
+        const history = (phaseA && phaseA.history) || [];
+        for (let i = history.length - 1; i >= 0; i--) {
+            if (history[i].cleanDirectRate !== null && history[i].cleanDirectRate !== undefined) {
+                return { clean: Number(history[i].cleanDirectRate), fluke: Number(history[i].flukeRate || 0) };
+            }
+        }
+        if (phaseA && phaseA.baseline && phaseA.baseline.cleanDirectRate !== null && phaseA.baseline.cleanDirectRate !== undefined) {
+            return { clean: Number(phaseA.baseline.cleanDirectRate), fluke: Number(phaseA.baseline.flukeRate || 0) };
+        }
+        const logs = state.logs || [];
+        for (let i = logs.length - 1; i >= 0; i--) {
+            let m = logs[i].match(/clean=([\d.]+)%\s+fluke=([\d.]+)%/i);
+            if (m) return { clean: Number(m[1]), fluke: Number(m[2]) };
+            m = logs[i].match(/cleanDirect=([\d.]+)%,\s*fluke=([\d.]+)%/i);
+            if (m) return { clean: Number(m[1]), fluke: Number(m[2]) };
+        }
+        return null;
+    }
+
+    function renderMetrics(state) {
+        const phaseA = state.workload && state.workload.phaseA;
+        const baseline = phaseA && phaseA.baseline;
+        $('metric-fitness').textContent = baseline ? Number(baseline.fitness).toFixed(2) : '—';
+        $('metric-clear').textContent = baseline ? `${Number(baseline.clearRate).toFixed(1)}%` : '—';
+        $('metric-foul').textContent = baseline ? `${Number(baseline.foulRate).toFixed(1)}%` : '—';
+
+        const cleanInfo = extractCleanMetrics(state);
+        $('metric-clean-direct').textContent = cleanInfo ? `${cleanInfo.clean.toFixed(1)}%` : '—';
+        $('metric-fluke').textContent = cleanInfo ? `${cleanInfo.fluke.toFixed(1)}%` : '—';
+
+        const cfg = state.config;
+        if (cfg) {
+            const cyclePrefix = (state.cycle && state.cycle.total > 1)
+                ? `第 ${state.cycle.current}/${state.cycle.total} 轮（已晋级 ${state.cycle.promotions || 0} 次） · `
+                : '';
+            $('config-note').textContent =
+                `${cyclePrefix}${cfg.drillCount} 道题 · 种群 ${cfg.cmaPop} · ${cfg.cmaGens} 代 · ` +
+                `${cfg.collectGames} 局/轮采集 · ${cfg.arenaGames} 局门禁` +
+                (cfg.humanNoise ? ' · 双门禁保胜率（精确物理+微误差稳健+锚点防退化）' : '');
+            const sub = $('arena-subtitle');
+            if (sub) {
+                sub.textContent = `镜像对局胜率；${Math.round((cfg.threshold || 0.55) * 100)}% 为晋级门槛` +
+                    (cfg.humanNoise ? ' · 精确物理+微误差双门禁与干净度约束' : '');
+            }
+        }
+
+        const completed = phaseA ? phaseA.completedGenerations : 0;
+        const total = phaseA ? phaseA.totalGenerations : 12;
+        $('generation-count').textContent = `${completed} / ${total} 代`;
+    }
+
+    function renderEvents(events) {
+        const list = $('event-list');
+        if (!events || !events.length) {
+            list.innerHTML = '<div class="empty">等待训练事件</div>';
+            return;
+        }
+        list.innerHTML = '';
+        [...events].reverse().slice(0, 80).forEach((event) => {
+            const row = document.createElement('div');
+            row.className = `event ${event.level || 'info'}`;
+            const time = document.createElement('div');
+            time.className = 'event-time';
+            time.textContent = formatTime(event.ts);
+            const message = document.createElement('div');
+            message.className = 'event-message';
+            message.textContent = event.message;
+            row.append(time, message);
+            list.append(row);
+        });
+    }
+
+    function arenaData(state) {
+        const items = [];
+        const phaseA = state.workload && state.workload.phaseA;
+        if (phaseA && phaseA.arena && phaseA.arena.winRate !== null && phaseA.arena.winRate !== undefined) {
+            items.push({
+                title: '阶段 A 参数门禁',
+                arena: phaseA.arena,
+                threshold: state.config ? state.config.threshold * 100 : 55
+            });
+        }
+        const phaseB = state.workload && state.workload.phaseB;
+        if (phaseB && Array.isArray(phaseB.iterations)) {
+            phaseB.iterations.forEach((item) => {
+                if (item.arena.winRate !== null && item.arena.winRate !== undefined) {
+                    items.push({
+                        title: `阶段 B${item.iteration} 价值网络门禁`,
+                        arena: item.arena,
+                        threshold: state.config ? state.config.threshold * 100 : 55
+                    });
+                }
+            });
+        }
+        return items;
+    }
+
+    function renderArena(state) {
+        const list = $('arena-list');
+        const items = arenaData(state);
+        if (!items.length) {
+            list.innerHTML = '<div class="empty">暂无门禁结果</div>';
+            return;
+        }
+        list.innerHTML = '';
+        items.forEach((item) => {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'arena-item';
+
+            const line = document.createElement('div');
+            line.className = 'arena-line';
+            const title = document.createElement('span');
+            title.className = 'arena-title';
+            title.textContent = item.title;
+            const rate = document.createElement('span');
+            rate.className = 'arena-rate';
+            const passText = item.arena.promoted === true ? '晋级' : (item.arena.promoted === false ? '保留旧冠军' : '');
+            rate.textContent = `${Number(item.arena.winRate).toFixed(2)}%${passText ? ` · ${passText}` : ''}`;
+            line.append(title, rate);
+
+            const track = document.createElement('div');
+            track.className = 'arena-track';
+            track.setAttribute('role', 'progressbar');
+            track.setAttribute('aria-label', `${item.title}胜率`);
+            track.setAttribute('aria-valuemin', '0');
+            track.setAttribute('aria-valuemax', '100');
+            track.setAttribute('aria-valuenow', String(item.arena.winRate));
+            const fill = document.createElement('div');
+            fill.className = 'arena-fill';
+            if (Number(item.arena.winRate) < item.threshold) fill.classList.add('below');
+            fill.style.width = `${Math.max(0, Math.min(100, Number(item.arena.winRate)))}%`;
+            const threshold = document.createElement('div');
+            threshold.className = 'threshold';
+            threshold.style.left = `${item.threshold}%`;
+            track.append(fill, threshold);
+
+            const meta = document.createElement('div');
+            meta.className = 'arena-meta';
+            meta.textContent =
+                `${item.arena.challengerWins ?? '—'} 胜 · ${item.arena.championWins ?? '—'} 负 · ` +
+                `${item.arena.draws ?? '—'} 平 · 门槛 ${item.threshold.toFixed(0)}%`;
+
+            wrapper.append(line, track, meta);
+            list.append(wrapper);
+        });
+    }
+
+    function cssColor(name, fallback) {
+        const value = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+        return value || fallback;
+    }
+
+    function drawFitnessChart(history) {
+        const canvas = $('fitness-chart');
+        const empty = $('fitness-empty');
+        if (!history || !history.length) {
+            canvas.style.display = 'none';
+            empty.style.display = 'grid';
+            return;
+        }
+        canvas.style.display = 'block';
+        empty.style.display = 'none';
+
+        const rect = canvas.getBoundingClientRect();
+        const width = Math.max(320, rect.width);
+        const height = 290;
+        const dpr = window.devicePixelRatio || 1;
+        canvas.width = Math.round(width * dpr);
+        canvas.height = Math.round(height * dpr);
+        const ctx = canvas.getContext('2d');
+        ctx.scale(dpr, dpr);
+
+        const colors = {
+            text: cssColor('--text', '#1b1d1f'),
+            muted: cssColor('--muted', '#646a70'),
+            line: cssColor('--line', '#d4d2ca'),
+            blue: cssColor('--blue', '#2563b8'),
+            green: cssColor('--green', '#2f7d4c'),
+            surface: cssColor('--surface', '#fcfbf7')
+        };
+        const pad = { left: 46, right: 24, top: 38, bottom: 34 };
+        const plotW = width - pad.left - pad.right;
+        const plotH = height - pad.top - pad.bottom;
+        const maxGen = Math.max(
+            lastState && lastState.workload && lastState.workload.phaseA
+                ? lastState.workload.phaseA.totalGenerations
+                : 12,
+            ...history.map((item) => item.gen)
+        );
+        const values = history.flatMap((item) => [item.genBestFitness, item.overallBestFitness]);
+        const maxValue = Math.max(10, Math.ceil(Math.max(...values) * 1.15));
+
+        const x = (gen) => pad.left + (maxGen <= 1 ? 0.5 : (gen - 1) / (maxGen - 1)) * plotW;
+        const y = (value) => pad.top + plotH - (Math.max(0, value) / maxValue) * plotH;
+
+        ctx.clearRect(0, 0, width, height);
+        ctx.font = '12px ui-sans-serif, "Segoe UI", sans-serif';
+        ctx.textBaseline = 'middle';
+
+        for (let i = 0; i <= 4; i++) {
+            const value = (maxValue / 4) * i;
+            const yy = y(value);
+            ctx.beginPath();
+            ctx.strokeStyle = colors.line;
+            ctx.lineWidth = 1;
+            ctx.moveTo(pad.left, yy);
+            ctx.lineTo(width - pad.right, yy);
+            ctx.stroke();
+            ctx.fillStyle = colors.muted;
+            ctx.textAlign = 'right';
+            ctx.fillText(value.toFixed(1), pad.left - 9, yy);
+        }
+
+        const tickCount = Math.min(6, maxGen);
+        const tickGens = [];
+        for (let i = 0; i < tickCount; i++) {
+            tickGens.push(Math.round(1 + i * (maxGen - 1) / Math.max(1, tickCount - 1)));
+        }
+        ctx.textAlign = 'center';
+        ctx.fillStyle = colors.muted;
+        [...new Set(tickGens)].forEach((gen) => {
+            ctx.fillText(String(gen), x(gen), height - pad.bottom + 17);
+        });
+
+        function linePath(key, color) {
+            ctx.beginPath();
+            history.forEach((item, index) => {
+                const xx = x(item.gen);
+                const yy = y(item[key]);
+                if (index === 0) ctx.moveTo(xx, yy);
+                else ctx.lineTo(xx, yy);
+            });
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.lineJoin = 'round';
+            ctx.lineCap = 'round';
+            ctx.stroke();
+            history.forEach((item) => {
+                ctx.beginPath();
+                ctx.fillStyle = colors.surface;
+                ctx.strokeStyle = color;
+                ctx.lineWidth = 2;
+                ctx.arc(x(item.gen), y(item[key]), 3.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            });
+        }
+
+        linePath('overallBestFitness', colors.green);
+        linePath('genBestFitness', colors.blue);
+
+        const latest = history[history.length - 1];
+        ctx.textAlign = 'left';
+        ctx.fillStyle = colors.text;
+        ctx.font = '500 12px ui-sans-serif, "Segoe UI", sans-serif';
+        ctx.fillText(`本代 ${latest.genBestFitness.toFixed(2)}`, x(latest.gen) - 18, y(latest.genBestFitness) - 14);
+        ctx.fillText(`最佳 ${latest.overallBestFitness.toFixed(2)}`, x(latest.gen) - 18, y(latest.overallBestFitness) + 17);
+
+        const legendY = 13;
+        let legendX = pad.left;
+        [
+            ['本代最高', colors.blue],
+            ['历史最佳', colors.green]
+        ].forEach(([label, color]) => {
+            ctx.fillStyle = color;
+            ctx.fillRect(legendX, legendY - 2, 18, 3);
+            ctx.fillStyle = colors.muted;
+            ctx.textAlign = 'left';
+            ctx.fillText(label, legendX + 25, legendY);
+            legendX += label.length * 14 + 54;
+        });
+
+        canvas.setAttribute(
+            'aria-label',
+            `CMA-ES 已记录 ${history.length} 代。最新第 ${latest.gen} 代最佳 fitness ${latest.genBestFitness.toFixed(2)}，历史最佳 ${latest.overallBestFitness.toFixed(2)}。`
+        );
+    }
+
+    function renderLogs(logs) {
+        const output = $('log-output');
+        const next = (logs || []).join('\n');
+        if (next !== output.textContent) {
+            const nearBottom = output.scrollHeight - output.scrollTop - output.clientHeight < 48;
+            output.textContent = next || '等待训练日志...';
+            if (nearBottom || (logs && logs.length !== lastLogCount)) {
+                output.scrollTop = output.scrollHeight;
+            }
+            lastLogCount = logs ? logs.length : 0;
+        }
+    }
+
+    function render(state) {
+        lastState = state;
+        const status = state.status || 'idle';
+        const pill = $('status-pill');
+        pill.className = `status-pill ${status}`;
+        $('status-text').textContent = state.statusMessage || statusTextMap[status] || status;
+        $('stage-label').textContent = state.currentStageLabel || statusTextMap[status] || '等待训练';
+        $('stage-detail').textContent = state.detail || '';
+
+        const progress = state.progress || {};
+        const waitingForFirstBatch =
+            status === 'running' &&
+            state.currentStage === 'drills' &&
+            Number(progress.overall || 0) === 0;
+        $('overall-percent').textContent = waitingForFirstBatch
+            ? '处理中'
+            : `${Number(progress.overall || 0).toFixed(1)}%`;
+        setProgressBar(
+            $('overall-progress'),
+            $('overall-progress-fill'),
+            progress.overall,
+            status === 'running' && Number(progress.overall || 0) === 0 && progress.stageIndeterminate
+        );
+
+        const stageProgress = progress.stage;
+        $('stage-progress-text').textContent = waitingForFirstBatch
+            ? `阶段进度：${state.config?.workers || 11} worker 正在并行筛选首批题局`
+            : (stageProgress === null || stageProgress === undefined
+                ? '阶段进度：进行中'
+                : `阶段进度：${Number(stageProgress).toFixed(1)}%`);
+        $('unit-progress-text').textContent = waitingForFirstBatch
+            ? '首批结果完成后更新题量与总进度'
+            : (progress.completedUnits !== undefined
+                ? `${Number(progress.completedUnits).toFixed(2)} / ${progress.totalUnits} 里程碑`
+                : '');
+        $('eta-value').textContent = status === 'running'
+            ? (waitingForFirstBatch
+                ? '首批完成后估算'
+                : (state.etaSeconds === null ? '估算中' : formatDuration(state.etaSeconds)))
+            : (status === 'completed' ? '已完成' : '—');
+        $('elapsed-text').textContent = state.startedAt ? formatElapsed(state.startedAt) : '已运行 0 秒';
+        $('last-update').textContent = `状态更新：${formatTime(state.updatedAt)}`;
+
+        renderStageRail(state);
+        renderMetrics(state);
+        renderEvents(state.events);
+        renderArena(state);
+        renderLogs(state.logs);
+
+        const history = state.workload && state.workload.phaseA
+            ? state.workload.phaseA.history
+            : [];
+        drawFitnessChart(history);
+
+        $('live-summary').textContent =
+            `${state.currentStageLabel || '等待训练'}。总进度 ${Number(progress.overall || 0).toFixed(1)}%。` +
+            (state.detail ? ` ${state.detail}` : '');
+    }
+
+    async function refresh() {
+        try {
+            const response = await fetch('/api/status', { cache: 'no-store' });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            render(await response.json());
+        } catch (error) {
+            const pill = $('status-pill');
+            pill.className = 'status-pill failed';
+            $('status-text').textContent = '监控连接中断';
+            $('stage-detail').textContent = error.message;
+        }
+    }
+
+    window.addEventListener('resize', () => {
+        if (resizeQueued) return;
+        resizeQueued = true;
+        requestAnimationFrame(() => {
+            resizeQueued = false;
+            if (lastState) {
+                const history = lastState.workload && lastState.workload.phaseA
+                    ? lastState.workload.phaseA.history
+                    : [];
+                drawFitnessChart(history);
+            }
+        });
+    });
+
+    refresh();
+    setInterval(refresh, refreshMs);
+})();
+</script>
+</body>
+</html>

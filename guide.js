@@ -53,9 +53,79 @@
             pocketHits: state ? state.pocketHits : 0,
             lastPocket: state ? state.lastPocket : null,
             pocketError: state ? state.pocketError : null,
+            blockedPopups: state ? state.blockedPopups : 0,
             guides: discoverGuides().length,
             title: root.document ? root.document.title : ''
         };
+    }
+
+    var BLOCKED_AD_POPUP_CLASSES = [
+        'TipsManagerView',
+        'FirstRechargeView',
+        'NewGamerView',
+        'PrivilegeView',
+        'CueSaleScrollerView',
+        'AdRealizationView',
+        'CueMakeView',
+        'CashGiftView',
+        'znqMainView',
+        'meiritehuiView',
+        'returnRewardView',
+        'Main618View',
+        'monthCardView',
+        'noviceRechargeOneView',
+        'noviceRechargeView',
+        'HuiZhangMainView',
+        'RankEndView',
+        'CommEventView'
+    ];
+    function isBlockedAdPopup(item) {
+        if (!item || typeof item !== 'object') { return false; }
+        if (typeof item.wdClassName === 'string' &&
+            BLOCKED_AD_POPUP_CLASSES.indexOf(item.wdClassName) >= 0) {
+            return true;
+        }
+        var tipsMod = root.ModuleManager && root.ModuleManager.tipsManagerModule;
+        if (tipsMod && item.module === tipsMod) {
+            return true;
+        }
+        return false;
+    }
+    function purgeQueuedAdPopups(targetState) {
+        var pwm = root.PopupWindowManager;
+        if (!pwm) { return; }
+        var queue = pwm._popDataArr;
+        if (queue && typeof queue.length === 'number' && typeof queue.splice === 'function') {
+            for (var i = queue.length - 1; i >= 0; i--) {
+                if (isBlockedAdPopup(queue[i])) {
+                    queue.splice(i, 1);
+                    if (targetState) { targetState.blockedPopups = (targetState.blockedPopups || 0) + 1; }
+                }
+            }
+        }
+        var cur = pwm._curOpenData;
+        if (cur && isBlockedAdPopup(cur)) {
+            if (cur.module && typeof cur.module.removeEventListener === 'function' &&
+                root.egret && root.egret.Event && root.egret.Event.COMPLETE) {
+                try { cur.module.removeEventListener(root.egret.Event.COMPLETE, pwm.onWindowOpenComplete, pwm); } catch (ignored) {}
+            }
+            if (cur.module && typeof cur.module.closeWindow === 'function' && cur.wdType !== undefined) {
+                try { cur.module.closeWindow(cur.wdType); } catch (ignored) {}
+            }
+            var win = root.UIManager && root.UIManager.instance &&
+                typeof root.UIManager.instance.getWindowByClassName === 'function' && cur.wdClassName ?
+                root.UIManager.instance.getWindowByClassName(cur.wdClassName) : null;
+            if (win && typeof win.close === 'function') {
+                try { win.close(); } catch (ignored) {}
+            }
+            if (pwm._curOpenData === cur) {
+                pwm._curOpenData = null;
+                if (typeof pwm.delayPlayNext === 'function') {
+                    try { pwm.delayPlayNext(); } catch (ignored) {}
+                }
+            }
+            if (targetState) { targetState.blockedPopups = (targetState.blockedPopups || 0) + 1; }
+        }
     }
 
     if (typeof root.VisualGuide !== 'function') {
@@ -73,6 +143,15 @@
                 delete root.__poolGuideRemote;
                 delete root.__poolGuideRemoteConfig;
             }
+            if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.clearRecommendation === 'function') {
+                root.__poolGuideBreakSolver.clearRecommendation();
+            }
+            if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.clear === 'function') {
+                root.__poolGuideEightBallAuto.clear();
+            }
+            if (root.__poolGuideWuJinAuto && typeof root.__poolGuideWuJinAuto.clear === 'function') {
+                root.__poolGuideWuJinAuto.clear();
+            }
             if (previous.controls) { previous.controls.dispose(); }
             var overlays = (previous.overlays || []).slice();
             for (var o = 0; o < overlays.length; o++) {
@@ -89,6 +168,14 @@
                 // Do not overwrite a subsequent hook owned by another tool.
                 if (record.owner[record.name] === record.replacement) {
                     record.owner[record.name] = record.original;
+                }
+            }
+            var descriptors = previous.descriptors || [];
+            for (var d = descriptors.length - 1; d >= 0; d--) {
+                var descriptor = descriptors[d];
+                var currentDesc = Object.getOwnPropertyDescriptor(descriptor.owner, descriptor.name);
+                if (currentDesc && currentDesc.set === descriptor.setter) {
+                    Object.defineProperty(descriptor.owner, descriptor.name, descriptor.original);
                 }
             }
             delete root[KEY];
@@ -112,7 +199,18 @@
         showSplit: input.showSplit === true, bankPrediction: input.bankPrediction === true, bankCount: bankCount,
         firstHitPocket: input.firstHitPocket === true,
         snookerAllReds: input.snookerAllReds === true,
-        eightBallAllButBlack: input.eightBallAllButBlack === true};
+        eightBallAllButBlack: input.eightBallAllButBlack === true,
+        autoBreak: input.autoBreak === true,
+        autoLagLeftRail: input.autoLagLeftRail === true,
+        autoEightBall: input.autoEightBall === true,
+        autoEightStyle: input.autoEightStyle === 'aggressive' ? 'aggressive' : 'steady',
+        autoRankMatch: input.autoRankMatch === true,
+        autoWuJin: input.autoWuJin === true,
+        autoWuJinLoop: input.autoWuJinLoop === true,
+        autoSnooker: input.autoSnooker === true};
+    if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
+        root.__poolGuideEightBallAuto.setStyleMode(settings.autoEightStyle);
+    }
     if (hasPocketOption(settings) && !pocketApiAvailable()) {
         return {ok: false, reason: 'unsupported-first-hit-pocket-api'};
     }
@@ -124,14 +222,15 @@
         previous.settings = settings;
         if (hasPocketOption(settings)) { installPocketHooks(previous); }
         if (!settings.bankPrediction) { previous.lastPrediction = null; previous.bankError = null; }
+        purgeQueuedAdPopups(previous);
         var updated = status(previous);
         updated.redraw = redraw();
         return updated;
     }
 
-    var state = {settings: settings, records: [], overlays: [], bankPool: [], active: 0, drawStamp: 0,
-        lengthCalls: 0, lastLength: null, lastPrediction: null, bankError: null, physicsError: null,
-        pocketHooks: false, pocketHits: 0, lastPocket: null, pocketError: null};
+    var state = {settings: settings, records: [], descriptors: [], overlays: [], bankPool: [], active: 0,
+        drawStamp: 0, updateCount: 0, lengthCalls: 0, lastLength: null, lastPrediction: null, bankError: null,
+        physicsError: null, pocketHooks: false, pocketHits: 0, lastPocket: null, pocketError: null, blockedPopups: 0};
     var EPSILON = 0.000001;
 
     function hasPocketOption(options) {
@@ -376,8 +475,55 @@
         try { return node.alpha; }
         catch (ignored) { return node.$alpha; }
     }
+    function isOpponentCueGuide(guide) {
+        var cue = guide && guide.visualCue;
+        var view = guide && (guide._gameView || (cue && cue._gameView));
+        var pool = view && view.poolCanvas;
+        return !!(cue && pool && ((pool.otherPlayerCue && pool.otherPlayerCue === cue) ||
+            (pool.visualCue && pool.visualCue !== cue)));
+    }
+    function isOwnTuiQiuCue(cue) {
+        var view = cue && cue._gameView;
+        var pool = view && view.poolCanvas;
+        var rules = view && (view.rule || (pool && pool.rules));
+        var table = (rules && rules.table) || (cue && cue.m_cTable);
+        var guide = cue && (cue.m_cVisualGuide || cue.visualGuide);
+        if (!cue || !view || !pool) { return false; }
+        if (!(rules && rules.isTuiQiu) && !(table && table._isTuiQiu)) { return false; }
+        if (pool.visualCue !== cue || (pool.otherPlayerCue && pool.otherPlayerCue === cue)) { return false; }
+        if (view._isAddGame === false || view._isGuanZhan || view.isGuanZhan ||
+            view.isPlayback || view._isPlayback || view._playback) { return false; }
+        var name = view.__class__ || (view.constructor && view.constructor.name) || '';
+        if (/Preview|Playback|Replay|Record|GuanZhan/i.test(name)) { return false; }
+        if (guide && guide._isGuanZhan) { return false; }
+        return !(view._chairUsers && view._chairUsers.length > 0 && !(view.myChairId > 0));
+    }
+    function syncTuiQiuGuide(guide) {
+        var cue = guide && guide.visualCue;
+        if (!cue || !isOwnTuiQiuCue(cue)) { return false; }
+        if (readVisible(cue) !== false && readVisible(guide) === false) {
+            guide.visible = true;
+        }
+        if (readVisible(guide) !== false && readAlpha(guide) <= 0.01) {
+            var cueAlpha = readAlpha(cue);
+            if (typeof cueAlpha !== 'number' || cueAlpha > 0.01) {
+                guide.alpha = typeof cueAlpha === 'number' ? cueAlpha : 1;
+            }
+        }
+        var targetAngle = (cue.isLockAngle && isFinite(cue.lockAngle)) ? cue.lockAngle :
+            (!isFinite(cue.logicalRotation) ? 0 : null);
+        if (targetAngle !== null && cue.logicalRotation !== targetAngle) {
+            var before = state.updateCount;
+            cue.logicalRotation = targetAngle;
+            guide.aimAngle = targetAngle;
+            if (state.updateCount !== before) { return true; }
+        } else if (!isFinite(guide.m_nAimAngle) && isFinite(cue.logicalRotation)) {
+            guide.aimAngle = cue.logicalRotation;
+        }
+        return false;
+    }
     function isGuideDisplayed(guide, topShape) {
-        if (!guide || guide._isGuanZhan) { return false; }
+        if (!guide || guide._isGuanZhan || isOpponentCueGuide(guide)) { return false; }
         if (guide.visualCue && readVisible(guide.visualCue) === false) { return false; }
         if (guide.stage !== undefined && !guide.stage && topShape && topShape.parent && topShape.parent !== guide) {
             return false;
@@ -764,7 +910,7 @@
         return function () {
             var entry = overlayEntry(this, false);
             hideOverlayEntry(entry);
-            if (this._isGuanZhan) { return original.apply(this, arguments); }
+            if (this._isGuanZhan || isOpponentCueGuide(this)) { return original.apply(this, arguments); }
             var hadFlag = Object.prototype.hasOwnProperty.call(this, '_isOpenFuZhu');
             var savedFlag = this._isOpenFuZhu;
             state.active++;
@@ -793,6 +939,8 @@
     }
     function updateGuideFactory(original) {
         return function () {
+            state.updateCount++;
+            if (syncTuiQiuGuide(this)) { return; }
             var before = state.drawStamp;
             try { return original.apply(this, arguments); }
             finally {
@@ -813,7 +961,66 @@
         replace(ctor.prototype, 'drawGuideLessSharpAngle2', drawFactory);
         replace(ctor.prototype, 'updateGuide', updateGuideFactory);
     }
+    if (typeof root.VisualCue === 'function' && root.VisualCue.prototype) {
+        var cueProto = root.VisualCue.prototype;
+        var visibleDesc = Object.getOwnPropertyDescriptor(cueProto, 'visible');
+        if (visibleDesc && visibleDesc.configurable !== false && typeof visibleDesc.set === 'function') {
+            var wrappedVisibleSet = function (visible) {
+                visibleDesc.set.call(this, visible);
+                if (visible && this.m_cVisualGuide && isOwnTuiQiuCue(this)) {
+                    this.m_cVisualGuide.visible = true;
+                }
+            };
+            Object.defineProperty(cueProto, 'visible', {
+                get: visibleDesc.get,
+                set: wrappedVisibleSet,
+                enumerable: !!visibleDesc.enumerable,
+                configurable: true
+            });
+            state.descriptors.push({
+                owner: cueProto,
+                name: 'visible',
+                original: visibleDesc,
+                setter: wrappedVisibleSet
+            });
+        }
+    }
     if (hasPocketOption(settings)) { installPocketHooks(state); }
+    if (typeof root.IndexView === 'function' && root.IndexView.prototype) {
+        replace(root.IndexView.prototype, 'openAdWindow', function () {
+            return function () {
+                if (root.FirstRechargeModelNew && root.FirstRechargeModelNew.instance) {
+                    this._model = root.FirstRechargeModelNew.instance;
+                }
+                if (root.GuideManager && root.GuideManager.instance &&
+                    typeof root.GuideManager.instance.enterScene === 'function') {
+                    root.GuideManager.instance.enterScene();
+                }
+                this.isOpen = true;
+                state.blockedPopups = (state.blockedPopups || 0) + 1;
+                return typeof root.Promise === 'function' ? root.Promise.resolve() : undefined;
+            };
+        });
+        replace(root.IndexView.prototype, 'updataRankGiftSate', function () {
+            return function () {
+                if (root.LoginModel && root.LoginModel.instance && root.LoginModel.instance.getRankBuyId) {
+                    state.blockedPopups = (state.blockedPopups || 0) + 1;
+                }
+            };
+        });
+    }
+    if (root.PopupWindowManager && typeof root.PopupWindowManager.push === 'function') {
+        replace(root.PopupWindowManager, 'push', function (original) {
+            return function (item) {
+                if (isBlockedAdPopup(item)) {
+                    state.blockedPopups = (state.blockedPopups || 0) + 1;
+                    return;
+                }
+                return original.apply(this, arguments);
+            };
+        });
+    }
+    purgeQueuedAdPopups(state);
     // Pure selection for the separate physics preview. Callers remove only matching clones.
     // Returned ball objects belong to the supplied table; no positions, states, or results are changed here.
     state.previewPocketCandidates = function (table, firstTarget) {
@@ -837,6 +1044,23 @@
         var result = status(state);
         result.redraw = redraw();
         return result;
+    };
+    state.configureAuto = function (name, enabled) {
+        if (name === 'autoEightStyle') {
+            if (enabled !== 'steady' && enabled !== 'aggressive') {
+                throw new Error('Unknown eight-ball style');
+            }
+            state.settings.autoEightStyle = enabled;
+            if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
+                root.__poolGuideEightBallAuto.setStyleMode(enabled);
+            }
+            return status(state);
+        }
+        if (['autoBreak', 'autoLagLeftRail', 'autoEightBall', 'autoRankMatch', 'autoWuJin', 'autoWuJinLoop', 'autoSnooker'].indexOf(name) < 0 || typeof enabled !== 'boolean') {
+            throw new Error('Unknown auto physics switch');
+        }
+        state.settings[name] = enabled;
+        return status(state);
     };
     state.findGuides = discoverGuides;
     state.configureBanks = function (enabled, count) {

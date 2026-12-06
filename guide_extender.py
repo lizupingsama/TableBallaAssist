@@ -58,11 +58,22 @@ def validate_settings(settings: dict) -> dict:
     factor = float(settings.get("factor", 6))
     if mode not in ("fixed", "multiply") or not math.isfinite(length) or not 10 <= length <= 1500 or not math.isfinite(factor) or not 1 <= factor <= 30:
         raise ToolError("固定长度需为 10–1500，倍数需为 1–30。")
+    auto_style = settings.get("autoEightStyle", "steady")
+    if auto_style not in ("steady", "aggressive"):
+        raise ToolError("自动打球风格无效。")
     result = {"mode": mode, "length": length, "factor": factor, "showSplit": bool(settings.get("showSplit", True)),
             "bankPrediction": bool(settings.get("bankPrediction", False)),
             "firstHitPocket": bool(settings.get("firstHitPocket", False)),
             "snookerAllReds": bool(settings.get("snookerAllReds", False)),
-            "eightBallAllButBlack": bool(settings.get("eightBallAllButBlack", False))}
+            "eightBallAllButBlack": bool(settings.get("eightBallAllButBlack", False)),
+            "autoBreak": bool(settings.get("autoBreak", False)),
+            "autoLagLeftRail": bool(settings.get("autoLagLeftRail", False)),
+            "autoEightBall": bool(settings.get("autoEightBall", False)),
+            "autoEightStyle": auto_style,
+            "autoRankMatch": bool(settings.get("autoRankMatch", False)),
+            "autoWuJin": bool(settings.get("autoWuJin", False)),
+            "autoWuJinLoop": bool(settings.get("autoWuJinLoop", False)),
+            "autoSnooker": bool(settings.get("autoSnooker", False))}
     if "bankCount" in settings:
         count = settings["bankCount"]
         if isinstance(count, bool) or not isinstance(count, (int, float)) or not 1 <= count <= 6 or int(count) != count:
@@ -93,7 +104,7 @@ def build_patch(content: bytes, settings: dict) -> bytes:
     request = json.dumps({"action": "apply", "settings": config["settings"]}, separators=(",", ":"))
     hook = (ROOT / "guide.js").read_text(encoding="utf-8").rstrip().rstrip(";")
     remote = config["settings"].get("remote")
-    names = ("shot_inputs.js", "remote_physics.js", "live_controls.js") if remote else ("shot_inputs.js", "bank_physics.js", "live_controls.js")
+    names = ("shot_inputs.js", "remote_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "live_controls.js") if remote else ("shot_inputs.js", "bank_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "live_controls.js")
     modules = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in names)
     if remote:
         modules = "window.__poolGuideRemoteConfig=" + json.dumps(remote, separators=(",", ":")) + ";\n" + modules
@@ -374,12 +385,14 @@ def main():
     parser.add_argument("--first-hit-pocket", action="store_true", help="自己的母球每杆首次碰撞的目标球直接入袋")
     parser.add_argument("--snooker-all-reds", action="store_true", help="斯诺克碰红球后全部红球入袋")
     parser.add_argument("--eight-ball-all-but-black", action="store_true", help="中八碰球后非黑八目标球全部入袋")
+    parser.add_argument("--auto-eight-ball", action="store_true", help="开启全自动打中八（纯物理+报袋）")
+    parser.add_argument("--auto-rank-match", action="store_true", help="开启自动开局排位（结束排位对局后自动开始下一局）")
     args = parser.parse_args()
     if args.action == "gui":
         gui(args.serial)
     else:
         connection = Connection(args.serial, lambda text: print(text, file=sys.stderr, flush=True))
-        result = connection.execute(args.action, {"mode": args.mode, "length": args.length, "factor": args.factor, "showSplit": not args.keep_split_setting, "bankPrediction": args.bank_prediction, "firstHitPocket": args.first_hit_pocket, "snookerAllReds": args.snooker_all_reds, "eightBallAllButBlack": args.eight_ball_all_but_black})
+        result = connection.execute(args.action, {"mode": args.mode, "length": args.length, "factor": args.factor, "showSplit": not args.keep_split_setting, "bankPrediction": args.bank_prediction, "firstHitPocket": args.first_hit_pocket, "snookerAllReds": args.snooker_all_reds, "eightBallAllButBlack": args.eight_ball_all_but_black, "autoEightBall": args.auto_eight_ball, "autoRankMatch": args.auto_rank_match})
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
 

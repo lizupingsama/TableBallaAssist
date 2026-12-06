@@ -293,3 +293,45 @@ test('backspin draw reversing behind the cue ball renders top-layer endpoint mar
     assert.ok(top.graphics.circles.some(c => Math.abs(c[0] - lastCue[2]) < 1e-6 && Math.abs(c[1] - lastCue[3]) < 1e-6));
     assert.ok(top.graphics.circles.some(c => Math.abs(c[0] - lastTarget[2]) < 1e-6 && Math.abs(c[1] - lastTarget[3]) < 1e-6));
 });
+
+test('LUCK_SHOOT uses Table.calculateBotShot nonlinear power curve and invalidates cache on mode change', () => {
+    const f = longRollingShot();
+    f.s.GameType.LUCK_SHOOT = 'luckshoot';
+    f.s.GameType.LUCK_isInfinite = 'Infinite';
+    f.guide._gameView.poolCanvas.englishControl.englishY = 0;
+    f.guide.visualCue.power = 175; // 50% of maxPower (350)
+    f.s.Date = {now: () => 10000};
+
+    f.s.BaseDef.gameType = f.s.GameType.BALL_8;
+    const normalPlan = f.draw(0);
+    const normalEndX = normalPlan.cue.at(-1)[2];
+
+    // Even inside the 60ms cache window, switching to LUCK_SHOOT must recalculate with calculateBotShot.
+    f.s.BaseDef.gameType = f.s.GameType.LUCK_SHOOT;
+    const luckPlan = f.draw(0);
+    const luckEndX = luckPlan.cue.at(-1)[2];
+    const luckBall = f.guide.__poolGuidePhysicsPreview.sim.m_cBalls[0];
+    assert.equal(luckBall.velocity.length, 0);
+
+    // Distance scales with v^2, and (1 - sqrt(0.5))^2 / 0.5^2 ≈ 0.343, so luck distance is ~34% of normal.
+    const normalDist = normalEndX - f.cue.position.x;
+    const luckDist = luckEndX - f.cue.position.x;
+    assert.ok(luckDist > 0 && luckDist < normalDist * 0.45);
+
+    // Verify exact match against an independent TableTest + Table.calculateBotShot run.
+    const sim = new f.s.TableTest();
+    const p = f.table.m_cTableProperties;
+    sim.init(p.pocketRadius, f.table.m_cTableShape, p.pockets, p.length, p.width, false);
+    sim.m_cTableCollisionBounds = f.table.m_cTableCollisionBounds;
+    sim.rotateBalls = f.guide.__poolGuidePhysicsPreview.sim.rotateBalls;
+    sim.setBalls(f.table.m_cBalls, null, 0, false);
+    sim.resetBalls();
+    f.s.Table.calculateBotShot(sim.m_cBalls[0], 175, 0, 0, 0);
+    while (sim.process(0.01)) {}
+    assert.ok(Math.abs(luckEndX - sim.m_cBalls[0].position.x) < 1e-3);
+
+    // LUCK_isInfinite keeps linear calculateShot, matching Table.prototype.takeShot.
+    f.s.BaseDef.gameType = f.s.GameType.LUCK_isInfinite;
+    const infinitePlan = f.draw(0);
+    assert.ok(Math.abs(infinitePlan.cue.at(-1)[2] - normalEndX) < 1e-9);
+});

@@ -160,3 +160,227 @@ test('HTML loader waits for main.js, then installs the patch and its loaded badg
     assert.equal(s.__poolGuideLoadResult.installed, true);
     assert.equal(badges[0].textContent, '辅助线 220');
 });
+test('ranked 8-ball tuiQiu shows own cue guide despite unset _curChairId while keeping opponent, spectator, and playback hidden', () => {
+    const s = fixture();
+    s.egret.superGetter = (ctor, target, prop) => target['$' + prop];
+    s.egret.superSetter = (ctor, target, prop, value) => { target['$' + prop] = value; };
+    function VisualCue(gameView, guide) {
+        this._gameView = gameView;
+        this.m_cVisualGuide = guide;
+        this.$visible = false;
+        this.alpha = 1;
+        this.m_nLogicalRotation = 0;
+        this.isLockAngle = false;
+        this.lockAngle = 0;
+        this.cueCanvas = { addChild() {} };
+    }
+    VisualCue.prototype.setRotationRate = function () {};
+    Object.defineProperty(VisualCue.prototype, 'visible', {
+        get() { return this.$visible; },
+        set(v) {
+            this.$visible = v;
+            if (this.m_cVisualGuide) {
+                this.m_cVisualGuide.visible = v;
+                if (this._gameView.myChairId > 0 && this._gameView._curChairId != this._gameView.myChairId) {
+                    this.m_cVisualGuide.visible = false;
+                }
+            }
+        },
+        enumerable: true,
+        configurable: true
+    });
+    Object.defineProperty(VisualCue.prototype, 'logicalRotation', {
+        get() { return this.m_nLogicalRotation; },
+        set(v) {
+            this.m_nLogicalRotation = v;
+            if (this.m_cVisualGuide) {
+                this.m_cVisualGuide.aimAngle = v;
+                this.m_cVisualGuide.updateGuide();
+            }
+        },
+        enumerable: true,
+        configurable: true
+    });
+    s.VisualCue = VisualCue;
+    const originalDesc = Object.getOwnPropertyDescriptor(VisualCue.prototype, 'visible');
+    const ownGuide = Object.create(s.VisualGuide.prototype);
+    const otherGuide = Object.create(s.VisualGuide.prototype);
+    const view = {
+        myChairId: 1,
+        _curChairId: undefined,
+        _isAddGame: true,
+        _chairUsers: [null, { id: 101 }, { id: 202 }],
+        rule: { isTuiQiu: true },
+        poolCanvas: {}
+    };
+    const ownCue = new VisualCue(view, ownGuide);
+    const otherCue = new VisualCue(view, otherGuide);
+    view.poolCanvas = { visualCue: ownCue, otherPlayerCue: otherCue, rules: view.rule };
+    ownGuide._gameView = view;
+    ownGuide.visualCue = ownCue;
+    ownGuide._visualLine = { clear() {} };
+    ownGuide.visible = false;
+    ownGuide.alpha = 0;
+    otherGuide._gameView = view;
+    otherGuide.visualCue = otherCue;
+    otherGuide._visualLine = { clear() {} };
+    otherGuide.visible = false;
+
+    s.call('apply', { mode: 'fixed', length: 220, bankPrediction: false });
+    ownCue.visible = true;
+    otherCue.visible = true;
+    assert.equal(ownGuide.visible, true);
+    assert.equal(otherGuide.visible, false);
+
+    // Locked-angle stale rotation heals cleanly during updateGuide without double-drawing.
+    ownCue.m_nLogicalRotation = 1.25;
+    ownCue.isLockAngle = true;
+    ownCue.lockAngle = 0;
+    let draws = 0;
+    const origDraw = s.VisualGuide.prototype.drawGuideLessSharpAngle;
+    s.VisualGuide.prototype.drawGuideLessSharpAngle = function (angle) {
+        draws++;
+        return origDraw.call(this, angle);
+    };
+    ownGuide.updateGuide();
+    assert.equal(ownCue.logicalRotation, 0);
+    assert.equal(ownGuide.m_nAimAngle, 0);
+    assert.equal(ownGuide.alpha, 1);
+    assert.equal(draws, 1);
+
+    // Opponent guide never draws prediction or alters own guide.
+    otherGuide.updateGuide();
+    assert.equal(otherGuide.visible, false);
+    assert.equal(s.__poolGuideExtender.lastPrediction, null);
+
+    // Spectator, playback, and normal opponent turns keep the guide hidden.
+    view._isAddGame = false;
+    ownCue.visible = true;
+    assert.equal(ownGuide.visible, false);
+    view._isAddGame = true;
+    view.isPlayback = true;
+    ownCue.visible = true;
+    assert.equal(ownGuide.visible, false);
+    view.isPlayback = false;
+    view.rule.isTuiQiu = false;
+    view._curChairId = 2;
+    ownCue.visible = true;
+    assert.equal(ownGuide.visible, false);
+
+    s.call('restore');
+    assert.equal(Object.getOwnPropertyDescriptor(VisualCue.prototype, 'visible').set, originalDesc.set);
+});
+
+test('suppresses startup gift ad popups, purges queued ads, keeps non-ad rewards, and restores original methods', async () => {
+    const s = fixture();
+    const firstRechargeModelInst = { id: 'first-recharge-model' };
+    let enterSceneCalls = 0;
+    let delayPlayNextCalls = 0;
+    let pushed = [];
+    const closedWindows = [];
+    const closedModuleTypes = [];
+
+    s.Promise = Promise;
+    s.FirstRechargeModelNew = { instance: firstRechargeModelInst };
+    s.GuideManager = { instance: { enterScene() { enterSceneCalls++; } } };
+    s.LoginModel = { instance: { getRankBuyId: 1001 } };
+    s.egret.Event = { COMPLETE: 'complete' };
+
+    const tipsModule = {
+        removeEventListener() {},
+        closeWindow(wdType) { closedModuleTypes.push(wdType); }
+    };
+    const otherModule = {
+        removeEventListener() {},
+        closeWindow() {}
+    };
+    s.ModuleManager = { tipsManagerModule: tipsModule };
+    const adWin = { close() { closedWindows.push('TipsManagerView'); } };
+    const rewardWin = { close() { closedWindows.push('LevelRewardView'); } };
+    s.UIManager = {
+        instance: {
+            getWindowByClassName(name) {
+                if (name === 'TipsManagerView') return adWin;
+                if (name === 'LevelRewardView') return rewardWin;
+                return null;
+            }
+        }
+    };
+
+    function IndexView() {
+        this.isOpen = false;
+        this._model = null;
+    }
+    const origOpenAdWindow = function () {
+        pushed.push({ from: 'openAdWindow' });
+        this.isOpen = true;
+        return Promise.resolve();
+    };
+    const origUpdataRankGiftSate = function () {
+        pushed.push({ from: 'updataRankGiftSate', wdClassName: 'RankEndView' });
+    };
+    IndexView.prototype.openAdWindow = origOpenAdWindow;
+    IndexView.prototype.updataRankGiftSate = origUpdataRankGiftSate;
+    s.IndexView = IndexView;
+
+    const curAdItem = {
+        module: tipsModule,
+        wdType: 'adTipsView',
+        wdClassName: 'TipsManagerView'
+    };
+    const origPush = function (item) {
+        pushed.push(item);
+        s.PopupWindowManager._popDataArr.push(item);
+    };
+    s.PopupWindowManager = function () {};
+    s.PopupWindowManager._curOpenData = curAdItem;
+    s.PopupWindowManager._popDataArr = [
+        { module: otherModule, wdClassName: 'FirstRechargeView' },
+        { module: otherModule, wdClassName: 'SeasonSettlementTipsView' },
+        { module: otherModule, wdClassName: 'meiritehuiView' },
+        { module: otherModule, wdClassName: 'LevelRewardView' }
+    ];
+    s.PopupWindowManager.push = origPush;
+    s.PopupWindowManager.onWindowOpenComplete = function () {};
+    s.PopupWindowManager.delayPlayNext = function () { delayPlayNextCalls++; };
+
+    const result = s.call('apply', { mode: 'fixed', length: 220 });
+    assert.equal(result.ok, true);
+    assert.equal(result.installed, true);
+    assert.equal(s.PopupWindowManager._curOpenData, null);
+    assert.deepEqual(closedWindows, ['TipsManagerView']);
+    assert.deepEqual(closedModuleTypes, ['adTipsView']);
+    assert.equal(delayPlayNextCalls, 1);
+    assert.deepEqual(
+        s.PopupWindowManager._popDataArr.map(item => item.wdClassName),
+        ['SeasonSettlementTipsView', 'LevelRewardView']
+    );
+
+    const view = new IndexView();
+    await view.openAdWindow();
+    assert.equal(view._model, firstRechargeModelInst);
+    assert.equal(enterSceneCalls, 1);
+    assert.equal(view.isOpen, true);
+    view.updataRankGiftSate();
+
+    for (const cls of [
+        'TipsManagerView', 'FirstRechargeView', 'meiritehuiView',
+        'monthCardView', 'noviceRechargeOneView', 'CommEventView', 'RankEndView'
+    ]) {
+        s.PopupWindowManager.push({ module: otherModule, wdClassName: cls });
+    }
+    s.PopupWindowManager.push({ module: tipsModule, wdClassName: 'CustomTipsView' });
+    s.PopupWindowManager.push({ module: otherModule, wdClassName: 'SeasonSettlementTipsView' });
+    s.PopupWindowManager.push({ module: otherModule, wdClassName: 'LevelRewardView' });
+
+    assert.deepEqual(
+        pushed.map(item => item.wdClassName),
+        ['SeasonSettlementTipsView', 'LevelRewardView']
+    );
+    assert.ok(s.__poolGuideExtender.blockedPopups >= 13);
+
+    s.call('restore');
+    assert.equal(IndexView.prototype.openAdWindow, origOpenAdWindow);
+    assert.equal(IndexView.prototype.updataRankGiftSate, origUpdataRankGiftSate);
+    assert.equal(s.PopupWindowManager.push, origPush);
+});

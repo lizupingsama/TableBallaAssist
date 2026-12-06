@@ -478,7 +478,8 @@
             expand.id = 'poolguide-cue-expand'; expand.type = 'button'; expand.textContent = '本地球杆 ▸';
             expand.setAttribute('aria-expanded', 'false'); expand.setAttribute('aria-controls', 'poolguide-cue-options');
             expand.style.cssText = 'font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
-            section.id = 'poolguide-cue-options'; section.style.cssText = 'display:none;max-width:260px;max-height:60vh;overflow-y:auto;';
+            section.id = 'poolguide-cue-options'; section.style.cssText = 'display:none;max-width:260px;max-height:46vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;';
+            section.style.display = 'none';
             function field(label, tag, suffix) {
                 var container = doc.createElement('label'), caption = doc.createElement('span'), input = doc.createElement(tag);
                 caption.textContent = label; input.id = 'poolguide-cue-' + suffix; input.setAttribute('aria-label', label);

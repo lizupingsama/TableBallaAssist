@@ -17,3 +17,10 @@ node_modules/
 
 # Left over from the retired Frida experiment; unused by the root edition.
 /package-lock.json
+
+# Local device session state and generated training artifacts
+.desktop.json
+*.bak
+/training/data/
+/training/logs/
+

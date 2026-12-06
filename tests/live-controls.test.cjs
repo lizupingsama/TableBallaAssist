@@ -96,3 +96,40 @@ test('remount and restore release the old DOM panel and polling timer', () => {
     assert.equal(f.timers.size, 0);
     assert.equal(f.s.document.body.children.length, 0);
 });
+
+test('panel and pocket options bound viewport height, support collapse, and handle touchmove scroll fallback', () => {
+    const f = setup();
+    const pocketExpand = f.s.document.getElementById('poolguide-pocket-expand');
+    const pocketOptions = f.s.document.getElementById('poolguide-pocket-options');
+    assert.ok(pocketExpand && pocketOptions);
+    assert.match(f.panel.style.cssText, /max-height:calc\(100vh - 40px\)/);
+    assert.match(f.panel.style.cssText, /overflow-y:auto/);
+    assert.match(pocketOptions.style.cssText, /max-height:46vh/);
+    assert.match(pocketOptions.style.cssText, /overflow-y:auto/);
+    assert.match(pocketOptions.style.cssText, /touch-action:pan-y/);
+    assert.equal(pocketOptions.style.display, 'none');
+
+    pocketExpand.fire('click');
+    assert.equal(pocketOptions.style.display, 'block');
+    pocketExpand.fire('click');
+    assert.equal(pocketOptions.style.display, 'none');
+
+    pocketOptions.scrollHeight = 320;
+    pocketOptions.clientHeight = 150;
+    pocketOptions.scrollTop = 0;
+    const childBtn = pocketOptions.children[0];
+    let stopped = 0;
+    f.panel.events.touchstart({
+        touches: [{clientY: 200}],
+        target: childBtn,
+        stopPropagation() { stopped++; }
+    });
+    f.panel.events.touchmove({
+        touches: [{clientY: 140}],
+        target: childBtn,
+        defaultPrevented: true,
+        stopPropagation() { stopped++; }
+    });
+    assert.equal(stopped, 2);
+    assert.equal(pocketOptions.scrollTop, 60);
+});

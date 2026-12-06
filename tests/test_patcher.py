@@ -14,6 +14,19 @@ class PatchTests(unittest.TestCase):
         self.assertFalse(validate_settings({})["firstHitPocket"])
         self.assertFalse(validate_settings({})["snookerAllReds"])
         self.assertFalse(validate_settings({})["eightBallAllButBlack"])
+        self.assertFalse(validate_settings({})["autoWuJin"])
+        self.assertFalse(validate_settings({})["autoWuJinLoop"])
+        self.assertFalse(validate_settings({})["autoSnooker"])
+
+    def test_wujin_and_snooker_switches_round_trip_and_preserve_defaults(self):
+        for name in ("autoWuJin", "autoWuJinLoop", "autoSnooker"):
+            patched = build_patch(SOURCE, {name: True})
+            base, config = split_patch(patched)
+            self.assertEqual(base, SOURCE)
+            self.assertTrue(config["settings"][name])
+            disabled = build_patch(patched, {})
+            self.assertFalse(split_patch(disabled)[1]["settings"][name])
+            self.assertEqual(disabled.count(START), 1)
 
     def test_sweep_switches_round_trip_independently_and_preserve_defaults(self):
         for name in ("snookerAllReds", "eightBallAllButBlack"):
