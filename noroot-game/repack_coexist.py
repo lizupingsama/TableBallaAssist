@@ -17,7 +17,7 @@ ASSET = "assets/poolguide/loader.js"
 PACKAGE = "io.lizuping.poolguide.game"
 LABEL = "台球大师·测试"
 DEFAULT_SOURCE = ROOT / ".work" / "PoolGame-NoRoot-Coexist-3.2.1-pg5.apk"
-DEFAULT_OUTPUT = ROOT.parent / "PoolGame-NoRoot-Coexist-3.2.1-pg21.apk"
+DEFAULT_OUTPUT = ROOT.parent / "PoolGame-NoRoot-Coexist-3.2.1-pg34.apk"
 DEFAULT_SDK = Path(os.environ.get(
     "ANDROID_HOME",
     r"C:\Program Files\Unity\Hub\Editor\2022.3.8f1c1\Editor\Data\PlaybackEngines\AndroidPlayer\SDK",

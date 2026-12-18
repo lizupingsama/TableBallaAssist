@@ -1,0 +1,13 @@
+{
+  "name": "snooker-friend-server",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Dedicated WebSocket battle server for Friend Match Snooker mode",
+  "main": "server.cjs",
+  "scripts": {
+    "start": "node server.cjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

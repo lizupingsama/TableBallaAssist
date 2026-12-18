@@ -5,14 +5,17 @@ const path = require('node:path');
 const { Worker } = require('node:worker_threads');
 
 const WORKER_SCRIPT = path.join(__dirname, 'worker.cjs');
+const SNOOKER_WORKER_SCRIPT = path.join(__dirname, 'snooker_worker.cjs');
 
 function defaultWorkerCount() {
     const cpus = os.cpus().length || 4;
     return Math.max(1, cpus - 1);
 }
 
-function createWorkerPool(size = defaultWorkerCount()) {
+function createWorkerPool(size = defaultWorkerCount(), options = {}) {
     const count = Math.max(1, Math.min(size, os.cpus().length || 4));
+    const workerScript = options.workerScript ||
+        (options.mode === 'snooker' ? SNOOKER_WORKER_SCRIPT : WORKER_SCRIPT);
     const workers = [];
     const idle = [];
     const queue = [];
@@ -30,7 +33,7 @@ function createWorkerPool(size = defaultWorkerCount()) {
     }
 
     for (let i = 0; i < count; i++) {
-        const w = new Worker(WORKER_SCRIPT);
+        const w = new Worker(workerScript);
         w.on('message', (msg) => {
             const entry = pending.get(msg.id);
             if (!entry) return;
@@ -95,7 +98,12 @@ function createWorkerPool(size = defaultWorkerCount()) {
     };
 }
 
+function createSnookerWorkerPool(size = defaultWorkerCount()) {
+    return createWorkerPool(size, { workerScript: SNOOKER_WORKER_SCRIPT });
+}
+
 module.exports = {
     createWorkerPool,
+    createSnookerWorkerPool,
     defaultWorkerCount
 };

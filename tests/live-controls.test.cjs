@@ -133,3 +133,48 @@ test('panel and pocket options bound viewport height, support collapse, and hand
     assert.equal(stopped, 2);
     assert.equal(pocketOptions.scrollTop, 60);
 });
+
+test('originalGuide toggle pauses bank prediction, disables bank controls, persists, and restores', () => {
+    const f = setup();
+    const state = f.s.__poolGuideExtender;
+    const origBtn = f.s.document.getElementById('poolguide-toggle-originalGuide');
+    assert.ok(origBtn, 'originalGuide toggle button must exist');
+    assert.equal(origBtn.textContent, '原版辅助线：关');
+    assert.equal(origBtn.attributes['aria-pressed'], 'false');
+    assert.equal(f.button.disabled, false);
+
+    f.guide.updateGuide();
+    assert.equal(f.guide.children[0].visible, true);
+
+    origBtn.fire('click');
+    assert.equal(state.settings.originalGuide, true);
+    assert.equal(state.settings.bankPrediction, true);
+    assert.equal(origBtn.textContent, '原版辅助线：开');
+    assert.equal(origBtn.attributes['aria-pressed'], 'true');
+    assert.equal(f.button.disabled, true);
+    assert.equal(f.minus.disabled, true);
+    assert.equal(f.plus.disabled, true);
+    assert.match(f.panel.children[1].textContent, /已开启原版辅助线/);
+    assert.equal(f.guide.children[0].visible, false);
+    assert.equal(f.saved.get('poolguide-original-guide-v1'), 'true');
+
+    // Clicking disabled bank buttons while originalGuide is enabled must not mutate bank settings.
+    f.button.fire('click');
+    f.plus.fire('click');
+    assert.equal(state.settings.bankPrediction, true);
+    assert.equal(state.settings.bankCount, 3);
+
+    // Polling must not re-draw bank prediction while originalGuide is enabled.
+    const tick = [...f.timers.values()][0];
+    tick();
+    assert.equal(f.guide.children[0].visible, false);
+    assert.equal(state.lastPrediction, null);
+
+    // Toggling off restores bank prediction and re-enables controls.
+    origBtn.fire('click');
+    assert.equal(state.settings.originalGuide, false);
+    assert.equal(origBtn.textContent, '原版辅助线：关');
+    assert.equal(f.button.disabled, false);
+    assert.equal(f.guide.children[0].visible, true);
+    assert.equal(f.saved.get('poolguide-original-guide-v1'), 'false');
+});

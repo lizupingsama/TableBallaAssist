@@ -4,7 +4,9 @@
     var ID = 'poolguide-live-controls';
     var SHOW_ID = 'poolguide-controls-show';
     var COUNT_KEY = 'poolguide-bank-count-v1';
+    var ORIGINAL_GUIDE_KEY = 'poolguide-original-guide-v1';
     var STYLE_KEY = 'poolguide-eight-style-v1';
+    var SPEED_KEY = 'poolguide-shot-speed-v1';
     var HIDDEN_KEY = 'poolguide-controls-hidden-v1';
     var DRILL_BANK_KEY = 'poolguide-failed-runout-drills-v1';
     var MAX_SAVED_DRILLS = 200;
@@ -48,6 +50,11 @@
         count.style.cssText = 'min-width:36px;text-align:center;';
         var hint = doc.createElement('div');
         hint.style.cssText = 'font-size:10px;color:#b3cdc9;margin-top:4px;max-width:240px;';
+        var originalGuideBtn = doc.createElement('button');
+        originalGuideBtn.type = 'button';
+        originalGuideBtn.id = 'poolguide-toggle-originalGuide';
+        originalGuideBtn.setAttribute('aria-label', '原版辅助线开关');
+        originalGuideBtn.style.cssText = 'display:block;width:100%;text-align:left;font:inherit;color:#0b1b22;background:#9ab7bb;border:0;border-radius:5px;margin:6px 0 2px 0;padding:7px 8px;min-height:36px;touch-action:pan-y;';
         row.appendChild(toggle);
         row.appendChild(minus);
         row.appendChild(count);
@@ -55,21 +62,28 @@
         row.appendChild(hide);
         panel.appendChild(row);
         panel.appendChild(hint);
+        panel.appendChild(originalGuideBtn);
         var pocketButtons = [];
+        var autoButtons = [];
         var eightStyleButtons = [];
+        var shotSpeedButtons = [];
         var pocketHint = null;
+        var autoHint = null;
         var activeAutoJob = null;
         var activeAutoKind = null;
         var activeAutoGuide = null;
         var activeAutoStartedAt = 0;
         var lastAutoGuide = null;
         var handledBreakSig = null;
+        var handledNineBreak9Sig = null;
         var handledLagSig = null;
         var handledEightSig = null;
         var handledWuJinSig = null;
         var handledSnookerSig = null;
+        var handledLuckBallSig = null;
         var wujinSettle = {sig: '', at: 0};
         var snookerSettle = {sig: '', at: 0};
+        var luckBallSettle = {sig: '', at: 0};
         var failCooldown = {sig: null, until: 0};
         var rankMatchEnded = false;
         var rankStepKey = '';
@@ -92,14 +106,18 @@
         }
         function resetAutoSignatures() {
             handledBreakSig = null;
+            handledNineBreak9Sig = null;
             handledLagSig = null;
             handledEightSig = null;
             handledWuJinSig = null;
             handledSnookerSig = null;
+            handledLuckBallSig = null;
             wujinSettle.sig = '';
             wujinSettle.at = 0;
             snookerSettle.sig = '';
             snookerSettle.at = 0;
+            luckBallSettle.sig = '';
+            luckBallSettle.at = 0;
             failCooldown.sig = null;
             failCooldown.until = 0;
         }
@@ -109,11 +127,12 @@
             expand.id = 'poolguide-pocket-expand';
             expand.textContent = '入袋开关 ▸';
             expand.setAttribute('aria-expanded', 'false');
-            expand.style.cssText = 'font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
+            expand.style.cssText = 'display:block;font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
             var pocketPanel = doc.createElement('div');
             pocketPanel.id = 'poolguide-pocket-options';
             pocketPanel.style.cssText = 'display:none;max-height:46vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding-right:2px;';
             pocketPanel.style.display = 'none';
+            expand.setAttribute('aria-controls', pocketPanel.id);
             var options = [
                 ['firstHitPocket', '首碰目标必进'],
                 ['snookerAllReds', '斯诺克：碰红全红入袋'],
@@ -138,165 +157,6 @@
                     pocketPanel.appendChild(button);
                 }(options[p][0], options[p][1]));
             }
-            if (root.__poolGuideBreakSolver && typeof state.configureAuto === 'function') {
-                var autoOptions = [
-                    ['autoBreak', '自动物理开球（含10倍袋）'],
-                    ['autoLagLeftRail', '排位推球贴左库']
-                ];
-                if (root.__poolGuideEightBallAuto) {
-                    autoOptions.push(['autoEightBall', '全自动打中八（纯物理+报袋）']);
-                }
-                if (root.__poolGuideWuJinAuto) {
-                    autoOptions.push(['autoWuJin', '全自动单人无尽（纯物理闯关+选增益）']);
-                    autoOptions.push(['autoWuJinLoop', '无尽结算自动下一轮（体力≥20）']);
-                }
-                if (root.__poolGuideSnookerAuto) {
-                    autoOptions.push(['autoSnooker', '全自动打斯诺克（冲147+做斯诺克）']);
-                }
-                autoOptions.push(['autoRankMatch', '自动开局排位（结束自动下一局）']);
-                for (var a = 0; a < autoOptions.length; a++) {
-                    (function (key, label) {
-                        var button = doc.createElement('button');
-                        button.type = 'button';
-                        button.id = 'poolguide-toggle-' + key;
-                        button.setAttribute('aria-label', label);
-                        button.style.cssText = 'display:block;width:100%;text-align:left;font:inherit;color:#0b1b22;border:0;border-radius:5px;margin:3px 0;padding:7px 8px;min-height:38px;touch-action:pan-y;';
-                        button.addEventListener('click', function (event) {
-                            event.stopPropagation();
-                            var next = !state.settings[key];
-                            state.configureAuto(key, next);
-                            if (!next && activeAutoJob &&
-                                ((key === 'autoBreak' && activeAutoKind === 'break') ||
-                                 (key === 'autoLagLeftRail' && activeAutoKind === 'lag') ||
-                                 (key === 'autoEightBall' && activeAutoKind === 'eight') ||
-                                 (key === 'autoWuJin' && activeAutoKind === 'wujin') ||
-                                 (key === 'autoSnooker' && activeAutoKind === 'snooker'))) {
-                                clearActiveAutoJob(true);
-                            }
-                            if (next) {
-                                if (key === 'autoBreak') { handledBreakSig = null; }
-                                if (key === 'autoLagLeftRail') { handledLagSig = null; }
-                                if (key === 'autoEightBall') { handledEightSig = null; }
-                                if (key === 'autoWuJin') {
-                                    handledWuJinSig = null;
-                                    wujinSettle.sig = '';
-                                    wujinSettle.at = 0;
-                                }
-                                if (key === 'autoSnooker') {
-                                    handledSnookerSig = null;
-                                    snookerSettle.sig = '';
-                                    snookerSettle.at = 0;
-                                }
-                                failCooldown.sig = null;
-                                failCooldown.until = 0;
-                            }
-                            if (key === 'autoSnooker' && !next) {
-                                snookerSettle.sig = '';
-                                snookerSettle.at = 0;
-                                if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.clear === 'function') {
-                                    root.__poolGuideSnookerAuto.clear();
-                                }
-                            }
-                            if ((key === 'autoWuJin' || key === 'autoWuJinLoop') && !next) {
-                                if (key === 'autoWuJin') {
-                                    wujinSettle.sig = '';
-                                    wujinSettle.at = 0;
-                                }
-                                if (!state.settings.autoWuJin && !state.settings.autoWuJinLoop &&
-                                    root.__poolGuideWuJinAuto && typeof root.__poolGuideWuJinAuto.clear === 'function') {
-                                    root.__poolGuideWuJinAuto.clear();
-                                }
-                            }
-                            if (key === 'autoRankMatch' && !next) {
-                                rankMatchEnded = false;
-                                rankStepKey = '';
-                                rankStepSeenAt = 0;
-                                rankCooldownUntil = 0;
-                            }
-                            if (key === 'autoBreak') {
-                                pocketHint.textContent = next ?
-                                    '已开启：轮到我方开球将实时物理算解并自动出杆（含中八/幸运球/九球/赏金10倍袋）。' :
-                                    '已关闭自动物理开球。';
-                            } else if (key === 'autoLagLeftRail') {
-                                pocketHint.textContent = next ?
-                                    '已开启：排位推球争球权时将自动算力并贴左库出杆。' :
-                                    '已关闭排位推球贴左库。';
-                            } else if (key === 'autoRankMatch') {
-                                pocketHint.textContent = next ?
-                                    '已开启自动开局排位：排位对局结束后将自动结算并开始下一局匹配。' :
-                                    '已关闭自动开局排位。';
-                            } else if (key === 'autoWuJin') {
-                                pocketHint.textContent = next ?
-                                    '已开启全自动单人无尽：自动避让玻璃球、纯物理走位报袋并自动选择增益。' :
-                                    '已关闭全自动单人无尽。';
-                            } else if (key === 'autoWuJinLoop') {
-                                pocketHint.textContent = next ?
-                                    '已开启无尽结算自动下一轮：失败或结算后若体力≥20将自动继续挑战。' :
-                                    '已关闭无尽结算自动下一轮。';
-                            } else if (key === 'autoSnooker') {
-                                pocketHint.textContent = next ?
-                                    '已开启全自动打斯诺克：纯物理瞄准走位冲147，无路线时做斯诺克防守（不炸球）。' :
-                                    '已关闭全自动打斯诺克。';
-                            } else {
-                                pocketHint.textContent = next ?
-                                    '已开启全自动打中八：本人回合将纯物理算解走位、自动报袋并出杆。' :
-                                    '已关闭全自动打中八。';
-                            }
-                            refresh();
-                        });
-                        pocketButtons.push({key: key, label: label, button: button});
-                        pocketPanel.appendChild(button);
-                        if (key === 'autoEightBall') {
-                            var styleRow = doc.createElement('div');
-                            styleRow.id = 'poolguide-eight-style-row';
-                            styleRow.style.cssText = 'display:flex;align-items:center;gap:4px;margin:2px 0 4px 0;touch-action:pan-y;';
-                            var styleLabel = doc.createElement('span');
-                            styleLabel.textContent = '打法风格';
-                            styleLabel.style.cssText = 'font-size:11px;color:#b3cdc9;white-space:nowrap;margin-right:2px;';
-                            styleRow.appendChild(styleLabel);
-                            var styleOptions = [
-                                ['steady', '稳健型', '自动打球稳健型'],
-                                ['aggressive', '激进型', '自动打球激进型']
-                            ];
-                            for (var so = 0; so < styleOptions.length; so++) {
-                                (function (modeKey, modeText, modeAria) {
-                                    var sBtn = doc.createElement('button');
-                                    sBtn.type = 'button';
-                                    sBtn.id = 'poolguide-style-' + modeKey;
-                                    sBtn.textContent = modeText;
-                                    sBtn.setAttribute('aria-label', modeAria);
-                                    sBtn.style.cssText = 'flex:1;font:inherit;font-size:12px;border-radius:5px;padding:6px 6px;min-height:34px;touch-action:pan-y;';
-                                    sBtn.addEventListener('click', function (event) {
-                                        event.stopPropagation();
-                                        try {
-                                            state.configureAuto('autoEightStyle', modeKey);
-                                            try { root.localStorage.setItem(STYLE_KEY, modeKey); } catch (ignored) {}
-                                            if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
-                                                root.__poolGuideEightBallAuto.setStyleMode(modeKey);
-                                            }
-                                            if (activeAutoKind === 'eight' && activeAutoJob && typeof activeAutoJob.cancel === 'function') {
-                                                clearActiveAutoJob(true);
-                                            }
-                                            handledEightSig = null;
-                                            failCooldown.sig = null;
-                                            failCooldown.until = 0;
-                                            pocketHint.textContent = modeKey === 'aggressive' ?
-                                                '已切换为【激进型】：原版强攻参数，放开多库翻袋、借球传球与大力破堆极限进攻。' :
-                                                '已切换为【稳健型】：新训练参数，优先干净直球与自然走位，仅无遮挡时尝试一库翻袋/二传。';
-                                        } catch (error) {
-                                            pocketHint.textContent = String(error);
-                                        }
-                                        refresh();
-                                    });
-                                    eightStyleButtons.push({mode: modeKey, label: modeText, button: sBtn});
-                                    styleRow.appendChild(sBtn);
-                                }(styleOptions[so][0], styleOptions[so][1], styleOptions[so][2]));
-                            }
-                            pocketPanel.appendChild(styleRow);
-                        }
-                    }(autoOptions[a][0], autoOptions[a][1]));
-                }
-            }
             pocketHint = doc.createElement('div');
             pocketHint.style.cssText = 'font-size:10px;color:#b3cdc9;max-width:240px;margin-top:6px;';
             pocketHint.setAttribute('aria-live', 'polite');
@@ -311,6 +171,267 @@
             });
             panel.appendChild(expand);
             panel.appendChild(pocketPanel);
+        }
+        if (root.__poolGuideBreakSolver && typeof state.configureAuto === 'function') {
+            var autoExpand = doc.createElement('button');
+            autoExpand.type = 'button';
+            autoExpand.id = 'poolguide-auto-expand';
+            autoExpand.textContent = '自动打球 ▸';
+            autoExpand.setAttribute('aria-expanded', 'false');
+            autoExpand.style.cssText = 'display:block;font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
+            var autoPanel = doc.createElement('div');
+            autoPanel.id = 'poolguide-auto-options';
+            autoPanel.style.cssText = 'display:none;max-height:46vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;padding-right:2px;';
+            autoPanel.style.display = 'none';
+            autoExpand.setAttribute('aria-controls', autoPanel.id);
+            var speedRow = doc.createElement('div');
+            speedRow.id = 'poolguide-shot-speed-row';
+            speedRow.style.cssText = 'display:flex;align-items:center;gap:4px;margin:2px 0 4px 0;touch-action:pan-y;';
+            var speedLabel = doc.createElement('span');
+            speedLabel.textContent = '打球速度';
+            speedLabel.style.cssText = 'font-size:11px;color:#b3cdc9;white-space:nowrap;margin-right:2px;';
+            speedRow.appendChild(speedLabel);
+            var speedOptions = [
+                ['slow', '慢', '打球速度慢（默认）'],
+                ['medium', '中', '打球速度中（+20%）'],
+                ['fast', '快', '打球速度快（+40%）']
+            ];
+            for (var sp = 0; sp < speedOptions.length; sp++) {
+                (function (speedKey, speedText, speedAria) {
+                    var spBtn = doc.createElement('button');
+                    spBtn.type = 'button';
+                    spBtn.id = 'poolguide-speed-' + speedKey;
+                    spBtn.textContent = speedText;
+                    spBtn.setAttribute('aria-label', speedAria);
+                    spBtn.style.cssText = 'flex:1;font:inherit;font-size:12px;border-radius:5px;padding:6px 4px;min-height:34px;touch-action:pan-y;';
+                    spBtn.addEventListener('click', function (event) {
+                        event.stopPropagation();
+                        try {
+                            state.configureAuto('autoShotSpeed', speedKey);
+                            try { root.localStorage.setItem(SPEED_KEY, speedKey); } catch (ignored) {}
+                            if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.setShotSpeedMode === 'function') {
+                                root.__poolGuideBreakSolver.setShotSpeedMode(speedKey);
+                            }
+                            if (autoHint) {
+                                autoHint.textContent = speedKey === 'fast' ?
+                                    '已切换打球速度为【快】：出杆与瞄准速度提升 40%（1.4x）。' :
+                                    (speedKey === 'medium' ?
+                                        '已切换打球速度为【中】：出杆与瞄准速度提升 20%（1.2x）。' :
+                                        '已切换打球速度为【慢】：当前默认节奏（1.0x）。');
+                            }
+                        } catch (error) {
+                            if (autoHint) { autoHint.textContent = String(error); }
+                        }
+                        refresh();
+                    });
+                    shotSpeedButtons.push({mode: speedKey, label: speedText, button: spBtn});
+                    speedRow.appendChild(spBtn);
+                }(speedOptions[sp][0], speedOptions[sp][1], speedOptions[sp][2]));
+            }
+            autoPanel.appendChild(speedRow);
+            var autoOptions = [
+                ['autoBreak', '自动物理开球（含10倍袋）'],
+                ['autoNineBreak9', '自动9球开球进9号（纯物理黄金9）'],
+                ['autoLagLeftRail', '排位推球贴左库']
+            ];
+            if (root.__poolGuideEightBallAuto) {
+                autoOptions.push(['autoEightBall', '全自动打中八（纯物理+报袋）']);
+            }
+            if (root.__poolGuideWuJinAuto) {
+                autoOptions.push(['autoWuJin', '全自动单人无尽（纯物理闯关+选增益）']);
+                autoOptions.push(['autoWuJinLoop', '无尽结算自动下一轮（体力≥20）']);
+            }
+            if (root.__poolGuideSnookerAuto) {
+                autoOptions.push(['autoSnooker', '全自动打斯诺克（冲147+做斯诺克）']);
+            }
+            if (root.__poolGuideLuckBallAuto) {
+                autoOptions.push(['autoLuckBall', '全自动打幸运球（纯物理冲最高环）']);
+            }
+            autoOptions.push(['autoRankMatch', '自动开局排位（结束自动下一局）']);
+            for (var a = 0; a < autoOptions.length; a++) {
+                (function (key, label) {
+                    var button = doc.createElement('button');
+                    button.type = 'button';
+                    button.id = 'poolguide-toggle-' + key;
+                    button.setAttribute('aria-label', label);
+                    button.style.cssText = 'display:block;width:100%;text-align:left;font:inherit;color:#0b1b22;border:0;border-radius:5px;margin:3px 0;padding:7px 8px;min-height:38px;touch-action:pan-y;';
+                    button.addEventListener('click', function (event) {
+                        event.stopPropagation();
+                        var next = !state.settings[key];
+                        state.configureAuto(key, next);
+                        if (!next && activeAutoJob &&
+                            ((key === 'autoBreak' && activeAutoKind === 'break') ||
+                             (key === 'autoNineBreak9' && activeAutoKind === 'ninebreak9') ||
+                             (key === 'autoLagLeftRail' && activeAutoKind === 'lag') ||
+                             (key === 'autoEightBall' && activeAutoKind === 'eight') ||
+                             (key === 'autoWuJin' && activeAutoKind === 'wujin') ||
+                             (key === 'autoSnooker' && activeAutoKind === 'snooker') ||
+                             (key === 'autoLuckBall' && activeAutoKind === 'luckball'))) {
+                            clearActiveAutoJob(true);
+                        }
+                        if (next) {
+                            if (key === 'autoBreak') { handledBreakSig = null; }
+                            if (key === 'autoNineBreak9') { handledNineBreak9Sig = null; }
+                            if (key === 'autoLagLeftRail') { handledLagSig = null; }
+                            if (key === 'autoEightBall') { handledEightSig = null; }
+                            if (key === 'autoWuJin') {
+                                handledWuJinSig = null;
+                                wujinSettle.sig = '';
+                                wujinSettle.at = 0;
+                            }
+                            if (key === 'autoSnooker') {
+                                handledSnookerSig = null;
+                                snookerSettle.sig = '';
+                                snookerSettle.at = 0;
+                            }
+                            if (key === 'autoLuckBall') {
+                                handledLuckBallSig = null;
+                                luckBallSettle.sig = '';
+                                luckBallSettle.at = 0;
+                            }
+                            failCooldown.sig = null;
+                            failCooldown.until = 0;
+                        }
+                        if (key === 'autoSnooker' && !next) {
+                            snookerSettle.sig = '';
+                            snookerSettle.at = 0;
+                            if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.clear === 'function') {
+                                root.__poolGuideSnookerAuto.clear();
+                            }
+                        }
+                        if (key === 'autoLuckBall' && !next) {
+                            luckBallSettle.sig = '';
+                            luckBallSettle.at = 0;
+                            if (root.__poolGuideLuckBallAuto && typeof root.__poolGuideLuckBallAuto.clear === 'function') {
+                                root.__poolGuideLuckBallAuto.clear();
+                            }
+                        }
+                        if ((key === 'autoWuJin' || key === 'autoWuJinLoop') && !next) {
+                            if (key === 'autoWuJin') {
+                                wujinSettle.sig = '';
+                                wujinSettle.at = 0;
+                            }
+                            if (!state.settings.autoWuJin && !state.settings.autoWuJinLoop &&
+                                root.__poolGuideWuJinAuto && typeof root.__poolGuideWuJinAuto.clear === 'function') {
+                                root.__poolGuideWuJinAuto.clear();
+                            }
+                        }
+                        if (key === 'autoRankMatch' && !next) {
+                            rankMatchEnded = false;
+                            rankStepKey = '';
+                            rankStepSeenAt = 0;
+                            rankCooldownUntil = 0;
+                        }
+                        if (key === 'autoBreak') {
+                            autoHint.textContent = next ?
+                                '已开启：轮到我方开球将实时物理算解并自动出杆（含中八/幸运球/九球/赏金10倍袋）。' :
+                                '已关闭自动物理开球。';
+                        } else if (key === 'autoNineBreak9') {
+                            autoHint.textContent = next ?
+                                '已开启自动9球开球进9号：轮到我方9球开球将纯物理深度算解黄金9直胜（无黄金9时兜底合法开球）。' :
+                                '已关闭自动9球开球进9号。';
+                        } else if (key === 'autoLagLeftRail') {
+                            autoHint.textContent = next ?
+                                '已开启：排位推球争球权时将自动算力并贴左库出杆。' :
+                                '已关闭排位推球贴左库。';
+                        } else if (key === 'autoRankMatch') {
+                            autoHint.textContent = next ?
+                                '已开启自动开局排位：排位对局结束后将自动结算并开始下一局匹配。' :
+                                '已关闭自动开局排位。';
+                        } else if (key === 'autoWuJin') {
+                            autoHint.textContent = next ?
+                                '已开启全自动单人无尽：自动避让玻璃球、纯物理走位报袋并自动选择增益。' :
+                                '已关闭全自动单人无尽。';
+                        } else if (key === 'autoWuJinLoop') {
+                            autoHint.textContent = next ?
+                                '已开启无尽结算自动下一轮：失败或结算后若体力≥20将自动继续挑战。' :
+                                '已关闭无尽结算自动下一轮。';
+                        } else if (key === 'autoSnooker') {
+                            autoHint.textContent = next ?
+                                '已开启全自动打斯诺克：纯物理瞄准走位冲147，无路线时做斯诺克防守（不炸球）。' :
+                                '已关闭全自动打斯诺克。';
+                        } else if (key === 'autoLuckBall') {
+                            autoHint.textContent = next ?
+                                '已开启全自动打幸运球：纯物理算解冲击最高环，道具或次数充足时自动开始下一局。' :
+                                '已关闭全自动打幸运球。';
+                        } else {
+                            autoHint.textContent = next ?
+                                '已开启全自动打中八：本人回合将纯物理算解走位、自动报袋并出杆。' :
+                                '已关闭全自动打中八。';
+                        }
+                        refresh();
+                    });
+                    autoButtons.push({key: key, label: label, button: button});
+                    autoPanel.appendChild(button);
+                    if (key === 'autoEightBall') {
+                        var styleRow = doc.createElement('div');
+                        styleRow.id = 'poolguide-eight-style-row';
+                        styleRow.style.cssText = 'display:flex;align-items:center;gap:4px;margin:2px 0 4px 0;touch-action:pan-y;';
+                        var styleLabel = doc.createElement('span');
+                        styleLabel.textContent = '打法风格';
+                        styleLabel.style.cssText = 'font-size:11px;color:#b3cdc9;white-space:nowrap;margin-right:2px;';
+                        styleRow.appendChild(styleLabel);
+                        var styleOptions = [
+                            ['steady', '稳健型', '自动打球稳健型'],
+                            ['aggressive', '激进型', '自动打球激进型']
+                        ];
+                        for (var so = 0; so < styleOptions.length; so++) {
+                            (function (modeKey, modeText, modeAria) {
+                                var sBtn = doc.createElement('button');
+                                sBtn.type = 'button';
+                                sBtn.id = 'poolguide-style-' + modeKey;
+                                sBtn.textContent = modeText;
+                                sBtn.setAttribute('aria-label', modeAria);
+                                sBtn.style.cssText = 'flex:1;font:inherit;font-size:12px;border-radius:5px;padding:6px 6px;min-height:34px;touch-action:pan-y;';
+                                sBtn.addEventListener('click', function (event) {
+                                    event.stopPropagation();
+                                    try {
+                                        state.configureAuto('autoEightStyle', modeKey);
+                                        try { root.localStorage.setItem(STYLE_KEY, modeKey); } catch (ignored) {}
+                                        if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
+                                            root.__poolGuideEightBallAuto.setStyleMode(modeKey);
+                                        }
+                                        if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.setStyleMode === 'function') {
+                                            root.__poolGuideSnookerAuto.setStyleMode(modeKey);
+                                        }
+                                        if ((activeAutoKind === 'eight' || activeAutoKind === 'snooker') && activeAutoJob && typeof activeAutoJob.cancel === 'function') {
+                                            clearActiveAutoJob(true);
+                                        }
+                                        handledEightSig = null;
+                                        handledSnookerSig = null;
+                                        failCooldown.sig = null;
+                                        failCooldown.until = 0;
+                                        autoHint.textContent = modeKey === 'aggressive' ?
+                                            '已切换为【激进型】：原版强攻参数，放开多库翻袋、借球传球与大力破堆极限进攻。' :
+                                            '已切换为【稳健型】：新训练参数，优先干净直球与自然走位，仅无遮挡时尝试一库翻袋/二传。';
+                                    } catch (error) {
+                                        autoHint.textContent = String(error);
+                                    }
+                                    refresh();
+                                });
+                                eightStyleButtons.push({mode: modeKey, label: modeText, button: sBtn});
+                                styleRow.appendChild(sBtn);
+                            }(styleOptions[so][0], styleOptions[so][1], styleOptions[so][2]));
+                        }
+                        autoPanel.appendChild(styleRow);
+                    }
+                }(autoOptions[a][0], autoOptions[a][1]));
+            }
+            autoHint = doc.createElement('div');
+            autoHint.id = 'poolguide-auto-hint';
+            autoHint.style.cssText = 'font-size:10px;color:#b3cdc9;max-width:240px;margin-top:6px;';
+            autoHint.setAttribute('aria-live', 'polite');
+            autoHint.textContent = '开启后在对应模式轮到我方出杆时纯物理自动算解并出杆。';
+            autoPanel.appendChild(autoHint);
+            autoExpand.addEventListener('click', function (event) {
+                event.stopPropagation();
+                var opened = autoPanel.style.display === 'none';
+                autoPanel.style.display = opened ? 'block' : 'none';
+                autoExpand.textContent = '自动打球 ' + (opened ? '▾' : '▸');
+                autoExpand.setAttribute('aria-expanded', String(opened));
+            });
+            panel.appendChild(autoExpand);
+            panel.appendChild(autoPanel);
         }
         function readVisible(node) {
             try { return node.visible; }
@@ -338,9 +459,10 @@
         }
         function anyAutoModeEnabled() {
             return !!(state.settings.autoRankMatch || state.settings.autoEightBall ||
-                state.settings.autoBreak || state.settings.autoLagLeftRail ||
+                state.settings.autoBreak || state.settings.autoNineBreak9 ||
+                state.settings.autoLagLeftRail ||
                 state.settings.autoWuJin || state.settings.autoWuJinLoop ||
-                state.settings.autoSnooker);
+                state.settings.autoSnooker || state.settings.autoLuckBall);
         }
         function readEquippedCueDurability() {
             var user = root.MainUser && root.MainUser.instance;
@@ -408,14 +530,14 @@
             }
             if (!info.affordable) {
                 cueRepairDoneForMatch = true;
-                if (pocketHint) { pocketHint.textContent = '球杆耐久 ' + info.pct + '%（低于20%），余额不足无法自动修杆'; }
+                if (autoHint) { autoHint.textContent = '球杆耐久 ' + info.pct + '%（低于20%），余额不足无法自动修杆'; }
                 return false;
             }
             if (root.MessageHelper && typeof root.MessageHelper.xiubu === 'function') {
                 cueRepairDoneForMatch = true;
                 cueRepairWaitUntil = now + 900;
                 try { root.MessageHelper.xiubu(info.cueId); } catch (ignored) {}
-                if (pocketHint) { pocketHint.textContent = '球杆耐久 ' + info.pct + '%（低于20%），已先自动修补球杆'; }
+                if (autoHint) { autoHint.textContent = '球杆耐久 ' + info.pct + '%（低于20%），已先自动修补球杆'; }
                 return true;
             }
             return false;
@@ -430,7 +552,9 @@
             var rtm = mm && mm.resultTipsModule;
             var hasResultModal = !!(rtm && (rtm.PoolRankResultWinView || rtm.PoolRankResultWinNexView ||
                 rtm.poolRankResultView || rtm.ballView || rtm._PrivateResultView));
-            var onevone = (mm.ball8OneVOne && mm.ball8OneVOne.onevoneView) || (mm.snkModule && mm.snkModule.snkOneVOne);
+            var onevone = (mm.ball8OneVOne && mm.ball8OneVOne.onevoneView) ||
+                (mm.snkModule && mm.snkModule.snkOneVOne) ||
+                (mm.ball9Module && mm.ball9Module.ball9OneVOne);
             var hasOnevoneEnd = !!(onevone && (onevone.resultTipsView || onevone.rankGameResultView));
             var user = root.MainUser && root.MainUser.instance;
             var isGameFlag = !!(user && user.isGame === true);
@@ -489,7 +613,7 @@
 
             if (mm.paiwei && mm.paiwei._PaiWeiSaiMatchingView) {
                 noteRankStep('matching', now);
-                if (pocketHint) { pocketHint.textContent = '自动排位：正在匹配对手...'; }
+                if (autoHint) { autoHint.textContent = '自动排位：正在匹配对手...'; }
                 return;
             }
             var promo = mm.paiwei && mm.paiwei._pwsPromotion;
@@ -520,7 +644,7 @@
                 if ((btnReady && winElapsed >= 600) || winElapsed >= 6500) {
                     rankCooldownUntil = now + 1000;
                     clickRankResultContinue(winView, rtm);
-                    if (pocketHint) { pocketHint.textContent = '自动排位：已结算，准备开始下一局...'; }
+                    if (autoHint) { autoHint.textContent = '自动排位：已结算，准备开始下一局...'; }
                 }
                 return;
             }
@@ -540,7 +664,9 @@
                 }
                 return;
             }
-            var onevone = (mm.ball8OneVOne && mm.ball8OneVOne.onevoneView) || (mm.snkModule && mm.snkModule.snkOneVOne);
+            var onevone = (mm.ball8OneVOne && mm.ball8OneVOne.onevoneView) ||
+                (mm.snkModule && mm.snkModule.snkOneVOne) ||
+                (mm.ball9Module && mm.ball9Module.ball9OneVOne);
             if (onevone) {
                 if (onevone.resultTipsView && isRankType) {
                     rankMatchEnded = true;
@@ -555,7 +681,7 @@
                     } else if (noteRankStep('result-tips', now) >= 1200) {
                         rankCooldownUntil = now + 800;
                         onevone.resultTipsView.close(true);
-                        if (pocketHint) { pocketHint.textContent = '自动排位：对局结束，正在进入结算...'; }
+                        if (autoHint) { autoHint.textContent = '自动排位：对局结束，正在进入结算...'; }
                     }
                     return;
                 }
@@ -590,14 +716,14 @@
                 if (typeof pwsai.checkGoldIsEnough === 'function' && root.GameType &&
                     !pwsai.checkGoldIsEnough(root.GameType.RANK_BALL_8)) {
                     rankMatchEnded = false;
-                    if (pocketHint) { pocketHint.textContent = '自动排位已暂停：金币不足以开始下一局。'; }
+                    if (autoHint) { autoHint.textContent = '自动排位已暂停：金币不足以开始下一局。'; }
                     return;
                 }
                 if (noteRankStep('pwsai-ready', now) >= 800) {
                     rankMatchEnded = false;
                     rankCooldownUntil = now + 3500;
                     pwsai.tryStartRank();
-                    if (pocketHint) { pocketHint.textContent = '自动排位：已自动开始下一局匹配...'; }
+                    if (autoHint) { autoHint.textContent = '自动排位：已自动开始下一局匹配...'; }
                 }
                 return;
             }
@@ -606,7 +732,7 @@
                     rankMatchEnded = false;
                     rankCooldownUntil = now + 3500;
                     mm.paiwei.openWindow(root.PaiWeiSaiModule.PWSView, {isStartPipei: true, sceneId: 10001});
-                    if (pocketHint) { pocketHint.textContent = '自动排位：已自动打开排位并开始匹配...'; }
+                    if (autoHint) { autoHint.textContent = '自动排位：已自动打开排位并开始匹配...'; }
                 }
             }
         }
@@ -625,8 +751,9 @@
             try {
                 activeAutoJob = startSolve(guide, {
                     onProgress: function (done, total, best) {
-                        if (!activeAutoJob || !pocketHint) { return; }
-                        pocketHint.textContent = (kind === 'break' ? '开球算解 ' : '算解 ') + done + '/' + total +
+                        if (!activeAutoJob || !autoHint) { return; }
+                        var prefix = kind === 'ninebreak9' ? '9球黄金9算解 ' : (kind === 'break' ? '开球算解 ' : '算解 ');
+                        autoHint.textContent = prefix + done + '/' + total +
                             (best ? '（已找到：' + solver.formatRecommendation(best) + '）' : '...');
                     },
                     onDone: function (res) {
@@ -635,12 +762,13 @@
                             return;
                         }
                         var chosen = (res && res.ok) ? res :
-                            (kind === 'break' && res && res.bestSpread && res.bestSpread.ok ? res.bestSpread : null);
+                            ((kind === 'break' || kind === 'ninebreak9') && res && res.bestSpread && res.bestSpread.ok ? res.bestSpread : null);
                         if (chosen) {
                             var execFn = typeof solver.executeShotAsync === 'function' ? solver.executeShotAsync : null;
                             if (execFn) {
-                                if (pocketHint) {
-                                    pocketHint.textContent = kind === 'lag' ? '推球瞄准蓄力中...' : '我方开球：瞄准蓄力中...';
+                                if (autoHint) {
+                                    autoHint.textContent = kind === 'lag' ? '推球瞄准蓄力中...' :
+                                        (kind === 'ninebreak9' ? '9球开球进9号：瞄准蓄力中...' : '我方开球：瞄准蓄力中...');
                                 }
                                 try {
                                     activeAutoJob = execFn(guide, chosen, {
@@ -654,8 +782,8 @@
                                             } else {
                                                 markAutoFailure(sig);
                                             }
-                                            if (pocketHint) {
-                                                pocketHint.textContent = fired && fired.ok ?
+                                            if (autoHint) {
+                                                autoHint.textContent = fired && fired.ok ?
                                                     formatOk(chosen) :
                                                     ((fired && fired.reason) || (kind === 'lag' ? '推球出杆失败' : '开球出杆失败'));
                                             }
@@ -666,7 +794,7 @@
                                 } catch (err) {
                                     clearActiveAutoJob(false);
                                     markAutoFailure(sig);
-                                    if (pocketHint) { pocketHint.textContent = String(err); }
+                                    if (autoHint) { autoHint.textContent = String(err); }
                                     refresh();
                                     return;
                                 }
@@ -682,16 +810,16 @@
                             } else {
                                 markAutoFailure(sig);
                             }
-                            if (pocketHint) {
-                                pocketHint.textContent = fired && fired.ok ?
+                            if (autoHint) {
+                                autoHint.textContent = fired && fired.ok ?
                                     formatOk(chosen) :
                                     ((fired && fired.reason) || (kind === 'lag' ? '推球出杆失败' : '开球出杆失败'));
                             }
                         } else {
                             clearActiveAutoJob(false);
                             markAutoFailure(sig);
-                            if (pocketHint) {
-                                pocketHint.textContent = (res && res.error) || failText;
+                            if (autoHint) {
+                                autoHint.textContent = (res && res.error) || failText;
                             }
                         }
                         refresh();
@@ -700,7 +828,7 @@
             } catch (err) {
                 clearActiveAutoJob(false);
                 markAutoFailure(sig);
-                if (pocketHint) { pocketHint.textContent = String(err); }
+                if (autoHint) { autoHint.textContent = String(err); }
                 refresh();
             }
         }
@@ -709,9 +837,11 @@
             var eightAuto = root.__poolGuideEightBallAuto;
             var wujinAuto = root.__poolGuideWuJinAuto;
             var snookerAuto = root.__poolGuideSnookerAuto;
-            var anyAuto = state.settings.autoBreak || state.settings.autoLagLeftRail ||
+            var luckAuto = root.__poolGuideLuckBallAuto;
+            var anyAuto = state.settings.autoBreak || state.settings.autoNineBreak9 ||
+                state.settings.autoLagLeftRail ||
                 state.settings.autoEightBall || state.settings.autoWuJin ||
-                state.settings.autoSnooker;
+                state.settings.autoSnooker || state.settings.autoLuckBall;
             var now = nowMs();
             if (activeAutoJob) {
                 if (!solver || !anyAuto ||
@@ -735,6 +865,65 @@
                 lastAutoGuide = guide;
                 resetAutoSignatures();
             }
+            if (state.settings.autoLuckBall && luckAuto) {
+                var lInfo = luckAuto.inspectTurn(guide);
+                if (lInfo && lInfo.ready) {
+                    var lSig = luckAuto.turnSignature(guide, lInfo);
+                    if (lSig && lSig !== handledLuckBallSig && !onCooldown(lSig, now)) {
+                        if (luckBallSettle.sig !== lSig) {
+                            luckBallSettle.sig = lSig;
+                            luckBallSettle.at = now;
+                            return;
+                        }
+                        if (now - luckBallSettle.at < 220) {
+                            return;
+                        }
+                        activeAutoKind = 'luckball';
+                        activeAutoGuide = guide;
+                        activeAutoStartedAt = now;
+                        if (autoHint) { autoHint.textContent = '全自动幸运球：纯物理算解最高环中...'; }
+                        try {
+                            activeAutoJob = luckAuto.runTurnAsync(guide, {
+                                onProgress: function (done, total, best) {
+                                    if (!activeAutoJob || !autoHint) { return; }
+                                    autoHint.textContent = '幸运球算解 ' + done + '/' + total +
+                                        (best ? '（' + luckAuto.formatAction(best) + '）' : '...');
+                                },
+                                onDone: function (res) {
+                                    clearActiveAutoJob(false);
+                                    if (!state.settings.autoLuckBall) { return; }
+                                    if (res && res.ok && res.fired) {
+                                        handledLuckBallSig = lSig;
+                                        luckBallSettle.sig = '';
+                                        luckBallSettle.at = 0;
+                                        var afterLSig = luckAuto.turnSignature(guide);
+                                        if (afterLSig) { handledLuckBallSig = afterLSig; }
+                                        failCooldown.sig = null;
+                                        failCooldown.until = 0;
+                                    } else {
+                                        markAutoFailure(lSig);
+                                    }
+                                    if (autoHint) {
+                                        autoHint.textContent = res && res.ok ?
+                                            luckAuto.formatAction(res) :
+                                            ((res && res.error) || '未找到有效幸运球击球路线');
+                                    }
+                                    refresh();
+                                }
+                            });
+                        } catch (err) {
+                            clearActiveAutoJob(false);
+                            markAutoFailure(lSig);
+                            if (autoHint) { autoHint.textContent = String(err); }
+                            refresh();
+                        }
+                        return;
+                    }
+                } else {
+                    luckBallSettle.sig = '';
+                    luckBallSettle.at = 0;
+                }
+            }
             if (state.settings.autoWuJin && wujinAuto) {
                 var wInfo = wujinAuto.inspectTurn(guide);
                 if (wInfo && wInfo.ready) {
@@ -751,12 +940,12 @@
                         activeAutoKind = 'wujin';
                         activeAutoGuide = guide;
                         activeAutoStartedAt = now;
-                        if (pocketHint) { pocketHint.textContent = '单人无尽：纯物理算解中...'; }
+                        if (autoHint) { autoHint.textContent = '单人无尽：纯物理算解中...'; }
                         try {
                             activeAutoJob = wujinAuto.runTurnAsync(guide, {
                                 onProgress: function (done, total, best) {
-                                    if (!activeAutoJob || !pocketHint) { return; }
-                                    pocketHint.textContent = '无尽算解 ' + done + '/' + total +
+                                    if (!activeAutoJob || !autoHint) { return; }
+                                    autoHint.textContent = '无尽算解 ' + done + '/' + total +
                                         (best ? '（' + wujinAuto.formatAction(best) + '）' : '...');
                                 },
                                 onDone: function (res) {
@@ -773,8 +962,8 @@
                                     } else {
                                         markAutoFailure(wSig);
                                     }
-                                    if (pocketHint) {
-                                        pocketHint.textContent = res && res.ok ?
+                                    if (autoHint) {
+                                        autoHint.textContent = res && res.ok ?
                                             wujinAuto.formatAction(res) :
                                             ((res && res.error) || '未找到合法无尽击球路线');
                                     }
@@ -784,7 +973,7 @@
                         } catch (err) {
                             clearActiveAutoJob(false);
                             markAutoFailure(wSig);
-                            if (pocketHint) { pocketHint.textContent = String(err); }
+                            if (autoHint) { autoHint.textContent = String(err); }
                             refresh();
                         }
                         return;
@@ -810,12 +999,12 @@
                         activeAutoKind = 'snooker';
                         activeAutoGuide = guide;
                         activeAutoStartedAt = now;
-                        if (pocketHint) { pocketHint.textContent = '全自动斯诺克：纯物理算解中...'; }
+                        if (autoHint) { autoHint.textContent = '全自动斯诺克：纯物理算解中...'; }
                         try {
                             activeAutoJob = snookerAuto.runTurnAsync(guide, {
                                 onProgress: function (done, total, best) {
-                                    if (!activeAutoJob || !pocketHint) { return; }
-                                    pocketHint.textContent = '斯诺克算解 ' + done + '/' + total +
+                                    if (!activeAutoJob || !autoHint) { return; }
+                                    autoHint.textContent = '斯诺克算解 ' + done + '/' + total +
                                         (best ? '（' + snookerAuto.formatAction(best) + '）' : '...');
                                 },
                                 onDone: function (res) {
@@ -832,8 +1021,8 @@
                                     } else {
                                         markAutoFailure(snkSig);
                                     }
-                                    if (pocketHint) {
-                                        pocketHint.textContent = res && res.ok ?
+                                    if (autoHint) {
+                                        autoHint.textContent = res && res.ok ?
                                             snookerAuto.formatAction(res) :
                                             ((res && res.error) || '未找到合法斯诺克击球路线');
                                     }
@@ -843,7 +1032,7 @@
                         } catch (err) {
                             clearActiveAutoJob(false);
                             markAutoFailure(snkSig);
-                            if (pocketHint) { pocketHint.textContent = String(err); }
+                            if (autoHint) { autoHint.textContent = String(err); }
                             refresh();
                         }
                         return;
@@ -861,12 +1050,12 @@
                         activeAutoKind = 'eight';
                         activeAutoGuide = guide;
                         activeAutoStartedAt = now;
-                        if (pocketHint) { pocketHint.textContent = '全自动中八：纯物理算解中...'; }
+                        if (autoHint) { autoHint.textContent = '全自动中八：纯物理算解中...'; }
                         try {
                             activeAutoJob = eightAuto.runTurnAsync(guide, {
                                 onProgress: function (done, total, best) {
-                                    if (!activeAutoJob || !pocketHint) { return; }
-                                    pocketHint.textContent = '中八算解 ' + done + '/' + total +
+                                    if (!activeAutoJob || !autoHint) { return; }
+                                    autoHint.textContent = '中八算解 ' + done + '/' + total +
                                         (best ? '（' + eightAuto.formatAction(best) + '）' : '...');
                                 },
                                 onDone: function (res) {
@@ -881,8 +1070,8 @@
                                     } else {
                                         markAutoFailure(eightSig);
                                     }
-                                    if (pocketHint) {
-                                        pocketHint.textContent = res && res.ok ?
+                                    if (autoHint) {
+                                        autoHint.textContent = res && res.ok ?
                                             eightAuto.formatAction(res) :
                                             ((res && res.error) || '未找到合法纯物理击球路线');
                                     }
@@ -892,7 +1081,7 @@
                         } catch (err) {
                             clearActiveAutoJob(false);
                             markAutoFailure(eightSig);
-                            if (pocketHint) { pocketHint.textContent = String(err); }
+                            if (autoHint) { autoHint.textContent = String(err); }
                             refresh();
                         }
                         return;
@@ -902,7 +1091,7 @@
             if (state.settings.autoLagLeftRail && solver.isReadyForAutoLag(guide)) {
                 var lagSig = solver.lagSignature(guide);
                 if (lagSig !== handledLagSig && !onCooldown(lagSig, now)) {
-                    if (pocketHint) { pocketHint.textContent = '推球自动算力中...'; }
+                    if (autoHint) { autoHint.textContent = '推球自动算力中...'; }
                     launchSolverShot(
                         'lag', guide, lagSig,
                         function (g, cb) { return solver.solveTuiQiuLagAsync(g, cb); },
@@ -916,10 +1105,34 @@
                     return;
                 }
             }
+            if (state.settings.autoNineBreak9 &&
+                typeof solver.isReadyForAutoNineBreak9 === 'function' &&
+                solver.isReadyForAutoNineBreak9(guide)) {
+                var nineBrkSig = solver.breakSignature(guide);
+                if (nineBrkSig !== handledNineBreak9Sig && !onCooldown(nineBrkSig, now)) {
+                    if (autoHint) { autoHint.textContent = '9球开球进9号：纯物理深度算解黄金9中...'; }
+                    launchSolverShot(
+                        'ninebreak9', guide, nineBrkSig,
+                        function (g, cb) { return solver.solveNineGoldenBreakAsync(g, cb); },
+                        function (res) {
+                            return res && res.goldenNine ?
+                                ('已自动9球开球进9号：' + solver.formatRecommendation(res)) :
+                                ('未找到黄金9，已执行最优合法开球：' + solver.formatRecommendation(res));
+                        },
+                        '当前9球球形未找到合法开球方案',
+                        function () { return state.settings.autoNineBreak9 === true; },
+                        function (sig) {
+                            handledNineBreak9Sig = sig;
+                            handledBreakSig = sig;
+                        }
+                    );
+                    return;
+                }
+            }
             if (state.settings.autoBreak && solver.isReadyForAutoBreak(guide)) {
                 var brkSig = solver.breakSignature(guide);
                 if (brkSig !== handledBreakSig && !onCooldown(brkSig, now)) {
-                    if (pocketHint) { pocketHint.textContent = '我方开球：实时物理算解中...'; }
+                    if (autoHint) { autoHint.textContent = '我方开球：实时物理算解中...'; }
                     launchSolverShot(
                         'break', guide, brkSig,
                         function (g, cb) { return solver.solveAsync(g, cb); },
@@ -952,16 +1165,24 @@
             setHidden(false);
         });
         function refresh() {
+            var isOriginal = state.settings.originalGuide === true;
             toggle.textContent = '反弹预测：' + (state.settings.bankPrediction ? '开' : '关');
             toggle.setAttribute('aria-pressed', String(state.settings.bankPrediction));
             toggle.style.background = state.settings.bankPrediction ? '#68e8c9' : '#9ab7bb';
+            toggle.disabled = isOriginal;
+            toggle.style.opacity = isOriginal ? '.45' : '1';
             count.textContent = state.settings.bankCount + ' 次';
-            minus.disabled = state.settings.bankCount <= 1;
-            plus.disabled = state.settings.bankCount >= 6;
+            minus.disabled = isOriginal || state.settings.bankCount <= 1;
+            plus.disabled = isOriginal || state.settings.bankCount >= 6;
             minus.style.opacity = minus.disabled ? '.4' : '1';
             plus.style.opacity = plus.disabled ? '.4' : '1';
+            originalGuideBtn.textContent = '原版辅助线：' + (isOriginal ? '开' : '关');
+            originalGuideBtn.setAttribute('aria-pressed', String(isOriginal));
+            originalGuideBtn.style.background = isOriginal ? '#68e8c9' : '#9ab7bb';
             var plan = state.lastPrediction;
-            if (!state.settings.bankPrediction) { hint.textContent = '未拉杆按满力预览，拉杆后跟随实际力度'; }
+            if (isOriginal) {
+                hint.textContent = '已开启原版辅助线：暂停反弹预测与线长加长，使用游戏原生辅助线';
+            } else if (!state.settings.bankPrediction) { hint.textContent = '未拉杆按满力预览，拉杆后跟随实际力度'; }
             else if (plan && plan.model === 'game-physics') {
                 hint.textContent = (plan.shot.estimated ? '未拉杆：100% 满力预览' :
                     '当前力度：' + Math.round(plan.shot.power / plan.shot.maxPower * 100) + '%') +
@@ -971,7 +1192,7 @@
                     !root.__poolGuidePhysics || !root.__poolGuidePhysics.available() ?
                     '物理试算暂不可用，显示方向近似' : '未拉杆按满力预览，拉杆后跟随实际力度';
             }
-            if (state.settings.bankPrediction && root.__poolGuideRemote) {
+            if (!isOriginal && state.settings.bankPrediction && root.__poolGuideRemote) {
                 var remote = root.__poolGuideRemote.stats;
                 hint.textContent = remote.connected ?
                     (remote.rttMs === null ? '电脑已连接 · 等待预测' : '电脑计算 · 往返 ' + remote.rttMs + ' ms') +
@@ -987,6 +1208,25 @@
                 option.button.setAttribute('aria-pressed', String(enabled));
                 option.button.style.background = enabled ? '#68e8c9' : '#9ab7bb';
             }
+            for (var ab = 0; ab < autoButtons.length; ab++) {
+                var aOption = autoButtons[ab];
+                var aEnabled = state.settings[aOption.key] === true;
+                aOption.button.textContent = aOption.label + '：' + (aEnabled ? '开' : '关');
+                aOption.button.setAttribute('aria-pressed', String(aEnabled));
+                aOption.button.style.background = aEnabled ? '#68e8c9' : '#9ab7bb';
+            }
+            var curShotSpeed = (state.settings.autoShotSpeed === 'medium' || state.settings.autoShotSpeed === 'fast') ?
+                state.settings.autoShotSpeed : 'slow';
+            for (var ss = 0; ss < shotSpeedButtons.length; ss++) {
+                var spOpt = shotSpeedButtons[ss];
+                var spSelected = spOpt.mode === curShotSpeed;
+                spOpt.button.textContent = (spSelected ? '✓ ' : '') + spOpt.label;
+                spOpt.button.setAttribute('aria-pressed', String(spSelected));
+                spOpt.button.style.background = spSelected ? '#68e8c9' : '#152d36';
+                spOpt.button.style.color = spSelected ? '#0b1b22' : '#e7f6f3';
+                spOpt.button.style.border = spSelected ? '1px solid #68e8c9' : '1px solid #48737a';
+                spOpt.button.style.fontWeight = spSelected ? 'bold' : 'normal';
+            }
             var curEightStyle = state.settings.autoEightStyle === 'aggressive' ? 'aggressive' : 'steady';
             for (var es = 0; es < eightStyleButtons.length; es++) {
                 var sOpt = eightStyleButtons[es];
@@ -1001,18 +1241,24 @@
             var badge = doc.getElementById('poolguide-status');
             if (badge) {
                 badge.style.display = hidden ? 'none' : '';
-                badge.textContent = state.settings.bankPrediction ? '反弹预测 · 最多' + state.settings.bankCount + '次' :
-                    '辅助线 ' + (state.settings.mode === 'fixed' ? state.settings.length : state.settings.factor + 'x');
+                badge.textContent = isOriginal ? '原版辅助线' :
+                    (state.settings.bankPrediction ? '反弹预测 · 最多' + state.settings.bankCount + '次' :
+                        '辅助线 ' + (state.settings.mode === 'fixed' ? state.settings.length : state.settings.factor + 'x'));
                 if (state.settings.firstHitPocket && state.pocketHooks) { badge.textContent += ' · 首碰必进'; }
                 if (state.settings.snookerAllReds && state.pocketHooks) { badge.textContent += ' · 全红'; }
                 if (state.settings.eightBallAllButBlack && state.pocketHooks) { badge.textContent += ' · 非黑八全入'; }
                 if (state.settings.autoBreak) { badge.textContent += ' · 自动开球'; }
+                if (state.settings.autoNineBreak9) { badge.textContent += ' · 9球黄金9'; }
                 if (state.settings.autoLagLeftRail) { badge.textContent += ' · 推球贴左库'; }
                 if (state.settings.autoEightBall) { badge.textContent += ' · 全自动中八(' + (curEightStyle === 'aggressive' ? '激进' : '稳健') + ')'; }
                 if (state.settings.autoWuJin) { badge.textContent += ' · 全自动无尽'; }
                 if (state.settings.autoWuJinLoop) { badge.textContent += ' · 无尽循环'; }
                 if (state.settings.autoSnooker) { badge.textContent += ' · 全自动斯诺克'; }
+                if (state.settings.autoLuckBall) { badge.textContent += ' · 全自动幸运球'; }
                 if (state.settings.autoRankMatch) { badge.textContent += ' · 自动排位'; }
+                if (anyAutoModeEnabled() && curShotSpeed !== 'slow') {
+                    badge.textContent += ' · 速度' + (curShotSpeed === 'fast' ? '快' : '中');
+                }
             }
         }
         function change(enabled, value) {
@@ -1022,15 +1268,29 @@
         }
         toggle.addEventListener('click', function (event) {
             event.stopPropagation();
+            if (state.settings.originalGuide) { return; }
             change(!state.settings.bankPrediction, state.settings.bankCount);
         });
         minus.addEventListener('click', function (event) {
             event.stopPropagation();
+            if (state.settings.originalGuide) { return; }
             change(state.settings.bankPrediction, Math.max(1, state.settings.bankCount - 1));
         });
         plus.addEventListener('click', function (event) {
             event.stopPropagation();
+            if (state.settings.originalGuide) { return; }
             change(state.settings.bankPrediction, Math.min(6, state.settings.bankCount + 1));
+        });
+        originalGuideBtn.addEventListener('click', function (event) {
+            event.stopPropagation();
+            var next = !state.settings.originalGuide;
+            if (typeof state.configureOriginalGuide === 'function') {
+                state.configureOriginalGuide(next);
+            } else {
+                state.settings.originalGuide = next;
+            }
+            try { root.localStorage.setItem(ORIGINAL_GUIDE_KEY, String(state.settings.originalGuide)); } catch (ignored) {}
+            refresh();
         });
         var stop = function (event) { event.stopPropagation(); };
         var touchState = {startY: 0, lastY: 0, moved: false, scrolledByFallback: false};
@@ -1096,15 +1356,34 @@
                 state.configureBanks(state.settings.bankPrediction, saved);
             }
             if (root.__poolGuideRemoteConfig) { root.localStorage.setItem(COUNT_KEY, String(state.settings.bankCount)); }
+            if (!root.__poolGuideEmbeddedSettings && !root.__poolGuideRemoteConfig &&
+                typeof state.configureOriginalGuide === 'function') {
+                var savedOriginal = root.localStorage.getItem(ORIGINAL_GUIDE_KEY);
+                if (savedOriginal === 'true' || savedOriginal === 'false') {
+                    state.configureOriginalGuide(savedOriginal === 'true');
+                }
+            }
             if (!root.__poolGuideEmbeddedSettings && typeof state.configureAuto === 'function') {
                 var savedStyle = root.localStorage.getItem(STYLE_KEY);
                 if (savedStyle === 'steady' || savedStyle === 'aggressive') {
                     state.configureAuto('autoEightStyle', savedStyle);
                 }
+                var savedSpeed = root.localStorage.getItem(SPEED_KEY);
+                if (savedSpeed === 'slow' || savedSpeed === 'medium' || savedSpeed === 'fast') {
+                    state.configureAuto('autoShotSpeed', savedSpeed);
+                }
             }
         } catch (ignored) {}
+        if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.setShotSpeedMode === 'function') {
+            var initSpeed = (state.settings.autoShotSpeed === 'medium' || state.settings.autoShotSpeed === 'fast') ?
+                state.settings.autoShotSpeed : 'slow';
+            root.__poolGuideBreakSolver.setShotSpeedMode(initSpeed);
+        }
         if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
             root.__poolGuideEightBallAuto.setStyleMode(state.settings.autoEightStyle === 'aggressive' ? 'aggressive' : 'steady');
+        }
+        if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.setStyleMode === 'function') {
+            root.__poolGuideSnookerAuto.setStyleMode(state.settings.autoEightStyle === 'aggressive' ? 'aggressive' : 'steady');
         }
         try { setHidden(root.localStorage.getItem(HIDDEN_KEY) === 'true'); } catch (ignored) {}
         var drillRec = {
@@ -1336,10 +1615,155 @@
             drillRec.lastTotalObj = totalObj !== undefined ? totalObj : -1;
         }
 
+        function captureSnookerVisitSnapshot(info) {
+            var ctx = info.ctx;
+            var table = ctx.table;
+            var cue = ctx.cue;
+            var balls = (table && table.m_cBalls) || [];
+            var inPlay = root.LogicalBall ? root.LogicalBall.nSTATE_IN_PLAY : 1;
+            var list = [];
+            for (var i = 0; i < balls.length; i++) {
+                var b = balls[i];
+                if (!b || !b.position) { continue; }
+                var onTbl = (b.state === inPlay) || (b === cue && b.onTable);
+                if (!onTbl) { continue; }
+                list.push({
+                    ballIndex: typeof b.ballIndex === 'number' ? b.ballIndex : i,
+                    number: b.number,
+                    classification: b.classification,
+                    x: Math.round(b.position.x * 1000) / 1000,
+                    y: Math.round(b.position.y * 1000) / 1000
+                });
+            }
+            var props = table.m_cTableProperties || {};
+            var bounds = table.m_cTableCollisionBounds || {};
+            var tLen = props.length || ((bounds.right !== undefined && bounds.left !== undefined) ? (bounds.right - bounds.left) : 257);
+            var tWid = props.width || ((bounds.bottom !== undefined && bounds.top !== undefined) ? (bounds.bottom - bounds.top) : 127);
+            var nowMsVal = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+            return {
+                id: 'live_snk_' + nowMsVal + '_' + Math.floor(Math.random() * 1000),
+                gameMode: 'snooker',
+                capturedAt: new Date(nowMsVal).toISOString(),
+                source: 'live-mobile',
+                ruleState: info.rState,
+                targetColorNum: info.targetColorNum,
+                myBreak: info.myBreak || 0,
+                scores: [info.myScore || 0, info.oppScore || 0],
+                playerInTurn: 0,
+                cueMovable: !!ctx.cueMovable,
+                isPractice: !!info.isPractice,
+                table: {
+                    length: Math.round(tLen * 1000) / 1000,
+                    width: Math.round(tWid * 1000) / 1000,
+                    pocketRadius: props.pocketRadius || 8,
+                    ballRadius: (cue && cue.radius) || 3.52758375
+                },
+                cueProps: readCueAttributes(ctx, info.guide),
+                balls: list,
+                sig: drillBoardSignature(list)
+            };
+        }
+
+        function countSnookerBalls(ctx, solver) {
+            var balls = (ctx.table && ctx.table.m_cBalls) || [];
+            var reds = 0;
+            var colors = 0;
+            var inPlay = root.LogicalBall ? root.LogicalBall.nSTATE_IN_PLAY : 1;
+            var cueOn = !!(ctx.cue && (ctx.cue.state === inPlay || ctx.cue.onTable));
+            for (var i = 0; i < balls.length; i++) {
+                var b = balls[i];
+                if (!solver.onPlayTable(b, ctx.cue)) { continue; }
+                if (b.number === 1) { reds++; }
+                else if (b.number >= 2 && b.number <= 7) { colors++; }
+            }
+            return {
+                reds: reds,
+                colors: colors,
+                cueOn: cueOn,
+                totalObj: reds + colors
+            };
+        }
+
+        function trackSnookerFailedDrill(guide, ctx, solver) {
+            var snkAuto = root.__poolGuideSnookerAuto;
+            if (!snkAuto || typeof snkAuto.inspectTurn !== 'function') { return; }
+            var counts = countSnookerBalls(ctx, solver);
+            var moving = isTableMoving(ctx);
+            var isBreakOrLag = !!ctx.isBreak || !!(ctx.rules && ctx.rules.isTuiQiu) || !!ctx.table._isTuiQiu;
+            var rackRestarted = (drillRec.tableRef !== ctx.table) ||
+                isBreakOrLag ||
+                (drillRec.lastTotalObj > 0 && counts.totalObj >= drillRec.lastTotalObj + 6 && counts.totalObj >= 18);
+
+            if (rackRestarted) {
+                if (drillRec.pending && !drillRec.resolved && drillRec.hadShot) {
+                    saveFailedDrill(drillRec.pending, 'rack-reset-before-clear');
+                }
+                resetDrillRack(ctx.table, counts.totalObj);
+                if (isBreakOrLag) { return; }
+            }
+            drillRec.lastTotalObj = counts.totalObj;
+
+            if (!drillRec.capturedFirstVisit) {
+                if (moving) { return; }
+                var info = snkAuto.inspectTurn(guide);
+                if (info && info.ready && info.phase !== 'break' &&
+                    (info.reds.length + info.colors.length) >= 2) {
+                    var snap = captureSnookerVisitSnapshot(info);
+                    drillRec.capturedFirstVisit = true;
+                    drillRec.pending = snap;
+                    drillRec.resolved = false;
+                    drillRec.hadShot = false;
+                    drillRec.wasMoving = false;
+                    drillRec.lastOwnCount = counts.totalObj;
+                }
+                return;
+            }
+
+            if (!drillRec.pending || drillRec.resolved) { return; }
+            if (moving) {
+                drillRec.hadShot = true;
+                drillRec.wasMoving = true;
+                return;
+            }
+
+            var ownTurnNow = isOwnTurnSimple(guide, ctx, solver);
+            var gameEnded = !!(ctx.rules && ctx.rules._isGameEnd === true) ||
+                !!(root.GameModel && root.GameModel.instance && root.GameModel.instance.tableState === 10);
+
+            if (drillRec.hadShot && counts.totalObj === 0 && counts.cueOn && (ownTurnNow || gameEnded)) {
+                drillRec.pending = null;
+                drillRec.resolved = true;
+                drillRec.lastEventText = '斯诺克一杆清台，未收录';
+                return;
+            }
+
+            if (drillRec.pending.isPractice) {
+                if (drillRec.wasMoving) {
+                    drillRec.wasMoving = false;
+                    if (!counts.cueOn || counts.totalObj >= drillRec.lastOwnCount) {
+                        saveFailedDrill(drillRec.pending, !counts.cueOn ? 'practice-scratch' : 'practice-miss');
+                        drillRec.pending = null;
+                        drillRec.resolved = true;
+                        return;
+                    }
+                    drillRec.lastOwnCount = counts.totalObj;
+                }
+                return;
+            }
+
+            if (!ownTurnNow || gameEnded) {
+                var reason = !counts.cueOn ? 'scratch' : (gameEnded ? 'game-ended' : 'turn-lost');
+                saveFailedDrill(drillRec.pending, reason);
+                drillRec.pending = null;
+                drillRec.resolved = true;
+            }
+        }
+
         function trackFailedRunoutDrill() {
             var solver = root.__poolGuideBreakSolver;
             var eightAuto = root.__poolGuideEightBallAuto;
-            if (!solver || !eightAuto || typeof eightAuto.inspectTurn !== 'function') { return; }
+            var snkAuto = root.__poolGuideSnookerAuto;
+            if (!solver) { return; }
             var guides = state.findGuides();
             var guide = null;
             for (var i = 0; i < guides.length; i++) {
@@ -1353,7 +1777,18 @@
             }
             if (!guide) { return; }
             var ctx = solver.detectContext(guide);
-            if (!ctx || ctx.mode !== 'eight' || !ctx.table || !ctx.cue) {
+            if (!ctx || !ctx.table || !ctx.cue) {
+                if (drillRec.pending && !drillRec.resolved) {
+                    saveFailedDrill(drillRec.pending, 'left-table');
+                }
+                resetDrillRack(null, -1);
+                return;
+            }
+            if (ctx.mode === 'snooker' && snkAuto) {
+                trackSnookerFailedDrill(guide, ctx, solver);
+                return;
+            }
+            if (ctx.mode !== 'eight' || !eightAuto || typeof eightAuto.inspectTurn !== 'function') {
                 if (drillRec.pending && !drillRec.resolved) {
                     saveFailedDrill(drillRec.pending, 'left-table');
                 }
@@ -1475,7 +1910,7 @@
 
         var timer = root.setInterval(function () {
             if (root[ '__poolGuideExtender' ] !== state) { dispose(); return; }
-            if (state.settings.bankPrediction && !doc.hidden) {
+            if (state.settings.bankPrediction && !state.settings.originalGuide && !doc.hidden) {
                 var guides = state.findGuides();
                 for (var g = 0; g < guides.length; g++) {
                     var guide = guides[g];
@@ -1505,8 +1940,8 @@
                             autoWuJin: state.settings.autoWuJin === true,
                             autoWuJinLoop: state.settings.autoWuJinLoop === true
                         });
-                        if (wui && wui.message && pocketHint) {
-                            pocketHint.textContent = wui.message;
+                        if (wui && wui.message && autoHint) {
+                            autoHint.textContent = wui.message;
                         }
                     }
                 } catch (ignored) {}
@@ -1515,8 +1950,26 @@
                         var sui = root.__poolGuideSnookerAuto.stepUiFlow({
                             autoSnooker: state.settings.autoSnooker === true
                         });
-                        if (sui && sui.message && pocketHint) {
-                            pocketHint.textContent = sui.message;
+                        if (sui && sui.message && autoHint) {
+                            autoHint.textContent = sui.message;
+                        }
+                    }
+                } catch (ignored) {}
+                try {
+                    if (root.__poolGuideLuckBallAuto && typeof root.__poolGuideLuckBallAuto.stepUiFlow === 'function') {
+                        var lui = root.__poolGuideLuckBallAuto.stepUiFlow({
+                            autoLuckBall: state.settings.autoLuckBall === true,
+                            guide: activeGuide()
+                        });
+                        if (lui) {
+                            if (lui.action === 'next-round') {
+                                handledLuckBallSig = null;
+                                luckBallSettle.sig = '';
+                                luckBallSettle.at = 0;
+                            }
+                            if (lui.message && autoHint) {
+                                autoHint.textContent = lui.message;
+                            }
                         }
                     }
                 } catch (ignored) {}
@@ -1540,6 +1993,9 @@
             }
             if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.clear === 'function') {
                 root.__poolGuideSnookerAuto.clear();
+            }
+            if (root.__poolGuideLuckBallAuto && typeof root.__poolGuideLuckBallAuto.clear === 'function') {
+                root.__poolGuideLuckBallAuto.clear();
             }
             if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.clearRecommendation === 'function') {
                 root.__poolGuideBreakSolver.clearRecommendation();

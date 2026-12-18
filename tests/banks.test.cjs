@@ -270,3 +270,31 @@ test('endpoint overlay mounts on the topmost gameView layer above cueContainer a
     assert.equal(restoredTop.parent, null);
     assert.equal(gameView.children.includes(restoredTop), false);
 });
+
+test('originalGuide pauses bank prediction overlay and top markers and restores untouched original drawing', () => {
+    const f = fixture([[140, 82]]);
+    f.draw();
+    const entry = f.s.__poolGuideExtender.overlays[0];
+    assert.equal(entry.shape.visible, true);
+    assert.equal(entry.topShape.visible, true);
+    assert.ok(f.s.__poolGuideExtender.lastPrediction);
+
+    f.s.__poolGuideExtender.configureOriginalGuide(true);
+    assert.equal(entry.shape.visible, false);
+    assert.equal(entry.shape.graphics.lines.length, 0);
+    assert.equal(entry.topShape.visible, false);
+    assert.equal(entry.topShape.graphics.circles.length, 0);
+    assert.equal(f.s.__poolGuideExtender.lastPrediction, null);
+
+    f.guide._isOpenFuZhu = false;
+    f.guide.drawGuideLessSharpAngle(0, .5);
+    assert.equal(entry.shape.visible, false);
+    assert.equal(entry.topShape.visible, false);
+    assert.equal(f.guide._visualLine.lines.length, 1);
+
+    f.s.__poolGuideExtender.configureOriginalGuide(false);
+    const restored = f.draw();
+    assert.ok(restored && restored.cue.length > 0);
+    assert.equal(entry.shape.visible, true);
+    assert.equal(entry.topShape.visible, true);
+});

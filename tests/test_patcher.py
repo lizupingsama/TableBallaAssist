@@ -11,15 +11,29 @@ SOURCE = b'<html><body><script src="manifest.json"></script></body></html>'
 class PatchTests(unittest.TestCase):
     def test_legacy_settings_disable_banks_by_default(self):
         self.assertFalse(validate_settings({})["bankPrediction"])
+        self.assertFalse(validate_settings({})["originalGuide"])
         self.assertFalse(validate_settings({})["firstHitPocket"])
         self.assertFalse(validate_settings({})["snookerAllReds"])
         self.assertFalse(validate_settings({})["eightBallAllButBlack"])
+        self.assertFalse(validate_settings({})["autoBreak"])
+        self.assertFalse(validate_settings({})["autoNineBreak9"])
         self.assertFalse(validate_settings({})["autoWuJin"])
         self.assertFalse(validate_settings({})["autoWuJinLoop"])
         self.assertFalse(validate_settings({})["autoSnooker"])
+        self.assertFalse(validate_settings({})["autoLuckBall"])
+        self.assertEqual(validate_settings({})["autoShotSpeed"], "slow")
+
+    def test_auto_shot_speed_validates_and_round_trips(self):
+        for speed in ("slow", "medium", "fast"):
+            patched = build_patch(SOURCE, {"autoShotSpeed": speed})
+            base, config = split_patch(patched)
+            self.assertEqual(base, SOURCE)
+            self.assertEqual(config["settings"]["autoShotSpeed"], speed)
+        with self.assertRaises(ToolError):
+            validate_settings({"autoShotSpeed": "turbo"})
 
     def test_wujin_and_snooker_switches_round_trip_and_preserve_defaults(self):
-        for name in ("autoWuJin", "autoWuJinLoop", "autoSnooker"):
+        for name in ("autoNineBreak9", "autoWuJin", "autoWuJinLoop", "autoSnooker", "autoLuckBall"):
             patched = build_patch(SOURCE, {name: True})
             base, config = split_patch(patched)
             self.assertEqual(base, SOURCE)
@@ -56,6 +70,16 @@ class PatchTests(unittest.TestCase):
         self.assertTrue(config["settings"]["bankPrediction"])
         updated = build_patch(patched, {"bankPrediction": False})
         self.assertFalse(split_patch(updated)[1]["settings"]["bankPrediction"])
+        self.assertEqual(updated.count(START), 1)
+
+    def test_original_guide_toggle_survives_patch_round_trip(self):
+        patched = build_patch(SOURCE, {"originalGuide": True, "bankPrediction": True})
+        base, config = split_patch(patched)
+        self.assertEqual(base, SOURCE)
+        self.assertTrue(config["settings"]["originalGuide"])
+        self.assertTrue(config["settings"]["bankPrediction"])
+        updated = build_patch(patched, {"originalGuide": False})
+        self.assertFalse(split_patch(updated)[1]["settings"]["originalGuide"])
         self.assertEqual(updated.count(START), 1)
 
     def test_append_preserves_original_and_round_trips(self):

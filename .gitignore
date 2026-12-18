@@ -23,4 +23,7 @@ node_modules/
 *.bak
 /training/data/
 /training/logs/
+/training/snooker/data/
+/training/snooker/logs/
+.agents/
 

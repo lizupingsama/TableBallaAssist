@@ -1262,6 +1262,9 @@
         var startedAt = nowMs();
 
         function finish(out) {
+            if (out && out.ok) {
+                out.solveMs = Math.max(0, nowMs() - startedAt);
+            }
             if (typeof callbacks.onDone === 'function') { callbacks.onDone(out); }
         }
 
@@ -1372,7 +1375,9 @@
         }
         if (needCall && rules && typeof rules.nominatePocket === 'function' && rules.m_nominatePocketIndex !== nomIdx) {
             try { rules.nominatePocket(nomIdx); } catch (ignored) {}
-            timer = root.setTimeout(fireAsync, NOMINATE_DELAY_MS);
+            var nomDelay = (solver && typeof solver.scaleDelayByShotSpeed === 'function') ?
+                solver.scaleDelayByShotSpeed(NOMINATE_DELAY_MS, 180) : NOMINATE_DELAY_MS;
+            timer = root.setTimeout(fireAsync, nomDelay);
         } else {
             fireAsync();
         }

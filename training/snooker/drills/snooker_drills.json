@@ -1,0 +1,4258 @@
+{
+  "version": 1,
+  "gameMode": "snooker",
+  "mode": "hard",
+  "createdAt": "2026-12-07T12:06:13.346Z",
+  "seedBase": 10000,
+  "count": 24,
+  "drills": [
+    {
+      "id": "snk_drill_10004",
+      "seed": 10004,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": -20.914,
+          "y": -0.188
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.703,
+          "y": 0.001
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.857,
+          "y": -3.521
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.829,
+          "y": 3.56
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.992,
+          "y": -7.086
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.97,
+          "y": -0.007
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.972,
+          "y": 7.089
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.117,
+          "y": -10.614
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.086,
+          "y": -3.53
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.077,
+          "y": 3.529
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.114,
+          "y": 10.626
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 113.714,
+          "y": -13.752
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.237,
+          "y": -7.007
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.245,
+          "y": 0.067
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.208,
+          "y": 7.14
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 92.48,
+          "y": 29.635
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -90.621,
+          "y": 31.531
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.171,
+          "y": -23.408
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.158,
+          "y": 0.009
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.017,
+          "y": -0.017
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 65.003,
+          "y": 0.019
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.1,
+          "y": 0.004
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": 1
+    },
+    {
+      "id": "snk_drill_10009",
+      "seed": 10009,
+      "tier": "safety",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": -115.07,
+          "y": 25.527
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 50.8,
+          "y": -36.292
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 76.899,
+          "y": -6.306
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 72.397,
+          "y": 14.329
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.906,
+          "y": -7.601
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 85.032,
+          "y": -0.396
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 82.519,
+          "y": 13.465
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.145,
+          "y": -10.922
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.42,
+          "y": -3.69
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.074,
+          "y": 3.549
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 92.503,
+          "y": 11.392
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 120.77,
+          "y": -14.3
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 120.717,
+          "y": -6.473
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.382,
+          "y": 0.081
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.217,
+          "y": 7.135
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 97.617,
+          "y": 54.072
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.16,
+          "y": 23.413
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.18,
+          "y": -23.388
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.186,
+          "y": 0.01
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.01,
+          "y": 0.014
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 44.747,
+          "y": 3.616
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.122,
+          "y": -0.002
+        }
+      ],
+      "baselineBreak": 7,
+      "baselineCleared": false,
+      "baselineFitness": 7.333
+    },
+    {
+      "id": "snk_drill_10014",
+      "seed": 10014,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 65.791,
+          "y": 23.666
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.704,
+          "y": 0.023
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.867,
+          "y": -3.552
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.846,
+          "y": 3.547
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.996,
+          "y": -7.074
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.97,
+          "y": 0.014
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.962,
+          "y": 7.071
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.125,
+          "y": -10.623
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.116,
+          "y": -3.524
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.093,
+          "y": 3.539
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": 10.641
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 118.99,
+          "y": -13.963
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.262,
+          "y": -7.044
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.23,
+          "y": 0.042
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.206,
+          "y": 7.119
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 98.193,
+          "y": -35.105
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.129,
+          "y": 23.644
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.161,
+          "y": -23.401
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.186,
+          "y": -0.011
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.006,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.978,
+          "y": 0.005
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.11,
+          "y": 0.006
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.1
+    },
+    {
+      "id": "snk_drill_10020",
+      "seed": 10020,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 62.817,
+          "y": 24.43
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 71.603,
+          "y": -1.227
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.829,
+          "y": -3.557
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.794,
+          "y": 3.508
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.532,
+          "y": -7.956
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.975,
+          "y": -0.071
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.068,
+          "y": 8.323
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.33,
+          "y": -10.807
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.121,
+          "y": -3.549
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.091,
+          "y": 3.556
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 78.102,
+          "y": 32.434
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 118.802,
+          "y": -13.82
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.289,
+          "y": -7.031
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.211,
+          "y": 0.044
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 122.953,
+          "y": 7.165
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 56.03,
+          "y": -20.68
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -74.551,
+          "y": 26.263
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.181,
+          "y": -23.393
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.189,
+          "y": -0.015
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.006,
+          "y": -0.009
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 63.984,
+          "y": 0.065
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.114,
+          "y": 0.004
+        }
+      ],
+      "baselineBreak": 13,
+      "baselineCleared": false,
+      "baselineFitness": 6.925
+    },
+    {
+      "id": "snk_drill_10021",
+      "seed": 10021,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 48.782,
+          "y": 40.12
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 71.619,
+          "y": 0.873
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.642,
+          "y": -3.444
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.636,
+          "y": 3.894
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.213,
+          "y": -8.394
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 85.006,
+          "y": 0.011
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.762,
+          "y": 7.666
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 77.137,
+          "y": -33.961
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.11,
+          "y": -3.557
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.111,
+          "y": 3.576
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.178,
+          "y": 10.682
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 52.941,
+          "y": 32.055
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 124.659,
+          "y": -7.133
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.232,
+          "y": -0.047
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.428,
+          "y": 7.204
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 101.02,
+          "y": 33.003
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.182,
+          "y": 23.404
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.188,
+          "y": -23.422
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.183,
+          "y": 0.004
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.014,
+          "y": -0.015
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 63.612,
+          "y": -0.049
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.116,
+          "y": -0.02
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": 1
+    },
+    {
+      "id": "snk_drill_10022",
+      "seed": 10022,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 2.496,
+          "y": 40.925
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.694,
+          "y": 0.024
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.84,
+          "y": -3.537
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.827,
+          "y": 3.546
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.982,
+          "y": -7.072
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.973,
+          "y": -0.009
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.979,
+          "y": 7.1
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.114,
+          "y": -10.65
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": -3.532
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.106,
+          "y": 3.55
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.097,
+          "y": 10.642
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 58.79,
+          "y": 26.887
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.247,
+          "y": -7.011
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.245,
+          "y": 0.061
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.228,
+          "y": 7.131
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 56.942,
+          "y": -31.263
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -84.908,
+          "y": 39.332
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.175,
+          "y": -23.426
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.173,
+          "y": 0.016
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.014,
+          "y": 0.016
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.989,
+          "y": 0.001
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.113,
+          "y": 0.006
+        }
+      ],
+      "baselineBreak": 122,
+      "baselineCleared": false,
+      "baselineFitness": 71.18
+    },
+    {
+      "id": "snk_drill_10029",
+      "seed": 10029,
+      "tier": "safety",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 1,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 103.358,
+          "y": -3.421
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.722,
+          "y": 0.008
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.848,
+          "y": -3.557
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.844,
+          "y": 3.556
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.945,
+          "y": -7.119
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.952,
+          "y": -0.003
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.96,
+          "y": 7.088
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.135,
+          "y": -10.648
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.08,
+          "y": -3.553
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.091,
+          "y": 3.573
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.121,
+          "y": 10.638
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 97.078,
+          "y": -40.231
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.279,
+          "y": -7.112
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.176,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.248,
+          "y": 7.138
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 120.984,
+          "y": 13.985
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.157,
+          "y": 23.407
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.16,
+          "y": -23.393
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.16,
+          "y": 0.012
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.01,
+          "y": 0.001
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.973,
+          "y": 0.003
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.086,
+          "y": -0.01
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.5
+    },
+    {
+      "id": "snk_drill_10031",
+      "seed": 10031,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": -7.724,
+          "y": -0.625
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.713,
+          "y": 0.019
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.837,
+          "y": -3.557
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.816,
+          "y": 3.564
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.001,
+          "y": -7.078
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.98,
+          "y": 0.02
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.958,
+          "y": 7.077
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.147,
+          "y": -10.638
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.13,
+          "y": -3.552
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.091,
+          "y": 3.557
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.096,
+          "y": 10.65
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 119.91,
+          "y": -13.832
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.234,
+          "y": -7.036
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.217,
+          "y": 0.039
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.249,
+          "y": 7.129
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 63.131,
+          "y": 28.174
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.163,
+          "y": 23.412
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.169,
+          "y": -23.396
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.158,
+          "y": 0.013
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.012,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.985,
+          "y": -0.019
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.107,
+          "y": 0
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.5
+    },
+    {
+      "id": "snk_drill_10039",
+      "seed": 10039,
+      "tier": "safety",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 1,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 103.34,
+          "y": 3.488
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.703,
+          "y": 0.029
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.838,
+          "y": -3.546
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.839,
+          "y": 3.536
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.009,
+          "y": -7.082
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.972,
+          "y": 0.012
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.948,
+          "y": 7.078
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.129,
+          "y": -10.645
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.076,
+          "y": -3.537
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.078,
+          "y": 3.555
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 90.906,
+          "y": 10.863
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 119.447,
+          "y": -13.909
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.231,
+          "y": -7.06
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.178,
+          "y": 0.009
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.183,
+          "y": 7.13
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 97.456,
+          "y": 40.41
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.072,
+          "y": 23.923
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.154,
+          "y": -23.411
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.19,
+          "y": 0.012
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.01,
+          "y": -0.008
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.982,
+          "y": 0.018
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.119,
+          "y": -0.011
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -0.7
+    },
+    {
+      "id": "snk_drill_10040",
+      "seed": 10040,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 31.121,
+          "y": -24.248
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.694,
+          "y": 0.017
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.836,
+          "y": -3.523
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.838,
+          "y": 3.562
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.98,
+          "y": -7.071
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.965,
+          "y": 0.011
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.987,
+          "y": 7.076
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.124,
+          "y": -10.634
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.095,
+          "y": -3.536
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.101,
+          "y": 3.532
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": 10.627
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 97.629,
+          "y": -33.422
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.265,
+          "y": -7.112
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.24,
+          "y": -0.017
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.206,
+          "y": 7.074
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 54.927,
+          "y": -30.798
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.171,
+          "y": 23.388
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -84.228,
+          "y": -30.413
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.181,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.007,
+          "y": 0.004
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.987,
+          "y": -0.016
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.098,
+          "y": -0.014
+        }
+      ],
+      "baselineBreak": 120,
+      "baselineCleared": false,
+      "baselineFitness": 80.199
+    },
+    {
+      "id": "snk_drill_10041",
+      "seed": 10041,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 31.946,
+          "y": 21.104
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.699,
+          "y": -0.004
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.83,
+          "y": -3.529
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.849,
+          "y": 3.534
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.987,
+          "y": -7.095
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.987,
+          "y": -0.007
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.957,
+          "y": 7.096
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.134,
+          "y": -10.642
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.113,
+          "y": -3.522
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.087,
+          "y": 3.537
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.095,
+          "y": 10.634
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 123.23,
+          "y": -12.522
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.247,
+          "y": -7.065
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.244,
+          "y": 0.018
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.24,
+          "y": 7.135
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 80.376,
+          "y": 30.344
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.187,
+          "y": 23.401
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.165,
+          "y": -23.389
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -87.755,
+          "y": -7.306
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.013,
+          "y": -0.014
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.988,
+          "y": 0.009
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.117,
+          "y": -0.004
+        }
+      ],
+      "baselineBreak": 6,
+      "baselineCleared": false,
+      "baselineFitness": 3.842
+    },
+    {
+      "id": "snk_drill_10043",
+      "seed": 10043,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": -5.436,
+          "y": -36.394
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 70.932,
+          "y": 2.657
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 57.205,
+          "y": -19.891
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.84,
+          "y": 3.541
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 78.514,
+          "y": -18.047
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.951,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.957,
+          "y": 7.081
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.127,
+          "y": -10.633
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.092,
+          "y": -3.534
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.06,
+          "y": 3.533
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.111,
+          "y": 10.624
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 49.986,
+          "y": 27.668
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.27,
+          "y": -7.123
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 108.202,
+          "y": 0.017
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 119.617,
+          "y": 7.223
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 93.034,
+          "y": 39.656
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.178,
+          "y": 23.394
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.164,
+          "y": -23.41
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.185,
+          "y": 0.013
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.006,
+          "y": 0.003
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 62.468,
+          "y": -0.151
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 116.026,
+          "y": -0.028
+        }
+      ],
+      "baselineBreak": 14,
+      "baselineCleared": false,
+      "baselineFitness": 5.516
+    },
+    {
+      "id": "snk_drill_10054",
+      "seed": 10054,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 73.825,
+          "y": 35.187
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 70.485,
+          "y": 3.52
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 50.161,
+          "y": -26.036
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.822,
+          "y": 3.544
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.91,
+          "y": -7.059
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.955,
+          "y": 0.001
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.984,
+          "y": 7.071
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 82.391,
+          "y": -25.614
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.097,
+          "y": -3.53
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.084,
+          "y": 3.558
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.123,
+          "y": 10.637
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 97.146,
+          "y": -58.483
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 114.821,
+          "y": -7.177
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.248,
+          "y": -0.027
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 124.532,
+          "y": 5.29
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 77.664,
+          "y": 25.995
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.167,
+          "y": 23.398
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -74.972,
+          "y": -32.637
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.155,
+          "y": 0.008
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.005,
+          "y": 0.01
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 61.504,
+          "y": -0.19
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.109,
+          "y": 0.004
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.5
+    },
+    {
+      "id": "snk_drill_10059",
+      "seed": 10059,
+      "tier": "safety",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": -77.012,
+          "y": 32.312
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 70.922,
+          "y": -2.654
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.778,
+          "y": -3.559
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 67.277,
+          "y": 23.374
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.941,
+          "y": -7.101
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.898,
+          "y": 0.018
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.789,
+          "y": 7.209
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.128,
+          "y": -10.658
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.073,
+          "y": -3.574
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.051,
+          "y": 3.526
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 90.524,
+          "y": 10.938
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 121.412,
+          "y": -14.786
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 120.667,
+          "y": -6.463
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.27,
+          "y": -0.2
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.196,
+          "y": 6.992
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 98.259,
+          "y": 26.351
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -52.251,
+          "y": 30.518
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.168,
+          "y": -23.394
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.178,
+          "y": 0.019
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.005,
+          "y": -0.018
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 62.445,
+          "y": 0.123
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.125,
+          "y": 0.057
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": 1
+    },
+    {
+      "id": "snk_drill_10064",
+      "seed": 10064,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 83.282,
+          "y": -30.765
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.719,
+          "y": -0.003
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.843,
+          "y": -3.553
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.83,
+          "y": 3.541
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.972,
+          "y": -7.093
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.958,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.972,
+          "y": 7.083
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.118,
+          "y": -10.641
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.104,
+          "y": -3.535
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.084,
+          "y": 3.522
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.12,
+          "y": 10.62
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 75.293,
+          "y": 34.457
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.241,
+          "y": -7.116
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.245,
+          "y": -0.022
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.208,
+          "y": 7.044
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 89.94,
+          "y": -34.631
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.173,
+          "y": 23.413
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -87.236,
+          "y": -41.655
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.164,
+          "y": -0.009
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.002,
+          "y": -0.011
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.968,
+          "y": 0.003
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.103,
+          "y": -0.014
+        }
+      ],
+      "baselineBreak": 112,
+      "baselineCleared": false,
+      "baselineFitness": 67.976
+    },
+    {
+      "id": "snk_drill_10083",
+      "seed": 10083,
+      "tier": "safety",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 50.968,
+          "y": 1.061
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 70.17,
+          "y": -4.472
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 77.325,
+          "y": -6.238
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.834,
+          "y": 3.562
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.097,
+          "y": -7.134
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.97,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.976,
+          "y": 7.1
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 93.963,
+          "y": -15.533
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": -3.552
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.123,
+          "y": 3.589
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.109,
+          "y": 10.696
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 97.235,
+          "y": -44.637
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 98.764,
+          "y": -6.876
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.333,
+          "y": 0.112
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 99.893,
+          "y": 8.582
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 116.085,
+          "y": -52.06
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.189,
+          "y": 23.404
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.177,
+          "y": -23.423
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -74.34,
+          "y": 1.258
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.019,
+          "y": -0.007
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 41.465,
+          "y": -36.434
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.11,
+          "y": 0.011
+        }
+      ],
+      "baselineBreak": 8,
+      "baselineCleared": false,
+      "baselineFitness": 8.123
+    },
+    {
+      "id": "snk_drill_10088",
+      "seed": 10088,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 25.709,
+          "y": -23.562
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.721,
+          "y": 0.016
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.212,
+          "y": -5.072
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 71.752,
+          "y": 3.431
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.002,
+          "y": -7.185
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.953,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.923,
+          "y": 7.07
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.203,
+          "y": -10.669
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.13,
+          "y": -3.517
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.079,
+          "y": 3.55
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 76.826,
+          "y": 34.889
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 117.005,
+          "y": -12.395
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.251,
+          "y": -7.031
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.227,
+          "y": 0.035
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 124.928,
+          "y": 7.374
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 57.765,
+          "y": -26.383
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -75.904,
+          "y": 32.344
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.183,
+          "y": -23.39
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.193,
+          "y": -0.015
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.009,
+          "y": -0.01
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.982,
+          "y": 0.017
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.118,
+          "y": 0.001
+        }
+      ],
+      "baselineBreak": 108,
+      "baselineCleared": false,
+      "baselineFitness": 58.214
+    },
+    {
+      "id": "snk_drill_10089",
+      "seed": 10089,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 43.92,
+          "y": -37.413
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.726,
+          "y": 0.023
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.86,
+          "y": -3.538
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.84,
+          "y": 3.568
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.008,
+          "y": -7.094
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.971,
+          "y": -0.002
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.954,
+          "y": 7.105
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.111,
+          "y": -10.617
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.091,
+          "y": -3.547
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": 3.562
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.119,
+          "y": 10.621
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 65.465,
+          "y": -19.981
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.272,
+          "y": -7.123
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.216,
+          "y": -0.04
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.247,
+          "y": 7.074
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 73.632,
+          "y": 20.042
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.181,
+          "y": 23.425
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.173,
+          "y": -23.425
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.155,
+          "y": -0.004
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.004,
+          "y": -0.004
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.969,
+          "y": 0.01
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.092,
+          "y": 0.005
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.5
+    },
+    {
+      "id": "snk_drill_10096",
+      "seed": 10096,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 2.393,
+          "y": -22.813
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.724,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.851,
+          "y": -3.531
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.826,
+          "y": 3.538
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.977,
+          "y": -7.086
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.984,
+          "y": -0.001
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.974,
+          "y": 7.073
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.149,
+          "y": -10.631
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.111,
+          "y": -3.541
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.09,
+          "y": 3.54
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.115,
+          "y": 10.649
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 121.536,
+          "y": -13.897
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.246,
+          "y": -7.048
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.249,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.243,
+          "y": 7.118
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 99.895,
+          "y": 22.478
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.177,
+          "y": 23.411
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.156,
+          "y": -23.391
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.181,
+          "y": -0.01
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.013,
+          "y": 0.02
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 65.004,
+          "y": -0.016
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.124,
+          "y": 0.013
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -0.7
+    },
+    {
+      "id": "snk_drill_10097",
+      "seed": 10097,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 60.791,
+          "y": -8.912
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 71.864,
+          "y": 0.336
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 74.119,
+          "y": -6.656
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 75.788,
+          "y": 6.385
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 82.36,
+          "y": -10.765
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.872,
+          "y": -0.098
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 79.508,
+          "y": 21.33
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.129,
+          "y": -12.076
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.42,
+          "y": -3.655
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.045,
+          "y": 3.46
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.127,
+          "y": 16.624
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 116.836,
+          "y": -17.554
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 124.745,
+          "y": -4.042
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.699,
+          "y": -0.117
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 98.468,
+          "y": 7.887
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 92.541,
+          "y": 35.556
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -89.493,
+          "y": 38.578
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.179,
+          "y": -23.405
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.158,
+          "y": -0.019
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": -0.002,
+          "y": -0.014
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.181,
+          "y": -0.005
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.124,
+          "y": 0.108
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": -2.5
+    },
+    {
+      "id": "snk_drill_10100",
+      "seed": 10100,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 27.481,
+          "y": 10.394
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.698,
+          "y": -0.003
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.869,
+          "y": -3.543
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 78.822,
+          "y": 3.538
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 84.981,
+          "y": -7.065
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.978,
+          "y": 0.009
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.987,
+          "y": 7.102
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.128,
+          "y": -10.631
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.119,
+          "y": -3.527
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.092,
+          "y": 3.553
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.094,
+          "y": 10.637
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 98.017,
+          "y": -34.307
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.229,
+          "y": -7.106
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.215,
+          "y": -0.042
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.219,
+          "y": 7.075
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 117.116,
+          "y": 13.918
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.165,
+          "y": 23.427
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -76.62,
+          "y": -34.716
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.173,
+          "y": 0.015
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.017,
+          "y": 0.016
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.973,
+          "y": -0.002
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.089,
+          "y": -0.008
+        }
+      ],
+      "baselineBreak": 22,
+      "baselineCleared": false,
+      "baselineFitness": 16.839
+    },
+    {
+      "id": "snk_drill_10110",
+      "seed": 10110,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 17.502,
+          "y": -6.386
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.715,
+          "y": 0.028
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.206,
+          "y": -5.112
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 72.395,
+          "y": 3.522
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.052,
+          "y": -7.1
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.982,
+          "y": 0.021
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 84.934,
+          "y": 7.084
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.226,
+          "y": -10.701
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.093,
+          "y": -3.541
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.088,
+          "y": 3.548
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 77.992,
+          "y": 33.083
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 81.524,
+          "y": -41.393
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.254,
+          "y": -7.029
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 97.21,
+          "y": 0.041
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 123.332,
+          "y": 7.104
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 50.189,
+          "y": 38.667
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -80.385,
+          "y": 30.259
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.179,
+          "y": -23.396
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.168,
+          "y": 0.02
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.012,
+          "y": -0.018
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 64.987,
+          "y": -0.004
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.101,
+          "y": -0.016
+        }
+      ],
+      "baselineBreak": 25,
+      "baselineCleared": false,
+      "baselineFitness": 18.76
+    },
+    {
+      "id": "snk_drill_10112",
+      "seed": 10112,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 53.638,
+          "y": -27.645
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 70.729,
+          "y": -3.046
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.563,
+          "y": -4.316
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 75.875,
+          "y": 3.472
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.037,
+          "y": -7.123
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.972,
+          "y": -0.006
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 69.763,
+          "y": 31.612
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.158,
+          "y": -10.655
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.119,
+          "y": -3.522
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.066,
+          "y": 3.553
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 82.363,
+          "y": 23.957
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 68.526,
+          "y": -18.072
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.239,
+          "y": -7.035
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 109.579,
+          "y": 0.014
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 112.634,
+          "y": 7.437
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 94.757,
+          "y": 37.926
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.173,
+          "y": 23.4
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.174,
+          "y": -23.391
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.169,
+          "y": 0.013
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.016,
+          "y": 0.016
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 61.992,
+          "y": 0.145
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 124.226,
+          "y": -0.054
+        }
+      ],
+      "baselineBreak": 0,
+      "baselineCleared": false,
+      "baselineFitness": 1
+    },
+    {
+      "id": "snk_drill_10113",
+      "seed": 10113,
+      "tier": "cluster",
+      "gameMode": "snooker",
+      "ruleState": 1,
+      "targetColorNum": 0,
+      "playerInTurn": 0,
+      "scores": [
+        0,
+        0
+      ],
+      "breaks": [
+        0,
+        0
+      ],
+      "cueMovable": false,
+      "balls": [
+        {
+          "ballIndex": 0,
+          "number": 0,
+          "classification": 0,
+          "x": 67.364,
+          "y": 36.572
+        },
+        {
+          "ballIndex": 1,
+          "number": 1,
+          "classification": 1,
+          "x": 72.729,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 2,
+          "number": 1,
+          "classification": 1,
+          "x": 78.379,
+          "y": -4.648
+        },
+        {
+          "ballIndex": 3,
+          "number": 1,
+          "classification": 1,
+          "x": 73.187,
+          "y": 3.123
+        },
+        {
+          "ballIndex": 4,
+          "number": 1,
+          "classification": 1,
+          "x": 85.023,
+          "y": -7.112
+        },
+        {
+          "ballIndex": 5,
+          "number": 1,
+          "classification": 1,
+          "x": 84.983,
+          "y": -0.001
+        },
+        {
+          "ballIndex": 6,
+          "number": 1,
+          "classification": 1,
+          "x": 72.78,
+          "y": 27.617
+        },
+        {
+          "ballIndex": 7,
+          "number": 1,
+          "classification": 1,
+          "x": 91.189,
+          "y": -10.681
+        },
+        {
+          "ballIndex": 8,
+          "number": 1,
+          "classification": 1,
+          "x": 91.103,
+          "y": -3.531
+        },
+        {
+          "ballIndex": 9,
+          "number": 1,
+          "classification": 1,
+          "x": 91.078,
+          "y": 3.557
+        },
+        {
+          "ballIndex": 10,
+          "number": 1,
+          "classification": 1,
+          "x": 91.045,
+          "y": 10.614
+        },
+        {
+          "ballIndex": 11,
+          "number": 1,
+          "classification": 1,
+          "x": 118.651,
+          "y": -13.655
+        },
+        {
+          "ballIndex": 12,
+          "number": 1,
+          "classification": 1,
+          "x": 97.232,
+          "y": -7.034
+        },
+        {
+          "ballIndex": 13,
+          "number": 1,
+          "classification": 1,
+          "x": 115.677,
+          "y": 58.631
+        },
+        {
+          "ballIndex": 14,
+          "number": 1,
+          "classification": 1,
+          "x": 97.236,
+          "y": 7.071
+        },
+        {
+          "ballIndex": 15,
+          "number": 1,
+          "classification": 1,
+          "x": 85.716,
+          "y": -41.66
+        },
+        {
+          "ballIndex": 16,
+          "number": 2,
+          "classification": 2,
+          "x": -73.19,
+          "y": 23.426
+        },
+        {
+          "ballIndex": 17,
+          "number": 3,
+          "classification": 2,
+          "x": -73.177,
+          "y": -23.397
+        },
+        {
+          "ballIndex": 18,
+          "number": 4,
+          "classification": 2,
+          "x": -73.189,
+          "y": 0.001
+        },
+        {
+          "ballIndex": 19,
+          "number": 5,
+          "classification": 2,
+          "x": 0.006,
+          "y": 0.002
+        },
+        {
+          "ballIndex": 20,
+          "number": 6,
+          "classification": 2,
+          "x": 65.005,
+          "y": -0.001
+        },
+        {
+          "ballIndex": 21,
+          "number": 7,
+          "classification": 2,
+          "x": 115.101,
+          "y": 0.012
+        }
+      ],
+      "baselineBreak": 70,
+      "baselineCleared": false,
+      "baselineFitness": 47.429
+    }
+  ]
+}

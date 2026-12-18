@@ -42,3 +42,13 @@ node training/apply_best.cjs
 # Or include Phase B value network:
 node training/apply_best.cjs --with-model
 ```
+
+## Snooker Training (`training/snooker/`)
+
+A matching Snooker self-training suite for `snooker_auto.js` is available under `training/snooker/` (see [training/snooker/README.md](snooker/README.md)):
+
+```powershell
+node training/snooker/drills/generate_drills.cjs --count 40
+node training/snooker/train_loop.cjs --cma-gens 12 --cma-pop 12 --iters 3 --collect-games 120 --arena-games 120
+node training/snooker/apply_best.cjs --with-model
+```

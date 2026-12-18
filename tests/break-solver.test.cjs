@@ -314,7 +314,7 @@ test('solveTuiQiuLagSync computes 2-cushion left-rail power beating bot on both 
     }
 });
 
-test('live_controls unifies autoBreak and autoLagLeftRail inside 入袋开关 and auto-fires once per turn', () => {
+test('live_controls places autoBreak and autoLagLeftRail inside dedicated 自动打球 menu and auto-fires once per turn', () => {
     function mountControls(f) {
         class Element {
             constructor(tag) { this.tagName = tag; this.style = {}; this.children = []; this.events = {}; this.attributes = {}; }
@@ -353,7 +353,7 @@ test('live_controls unifies autoBreak and autoLagLeftRail inside 入袋开关 an
         return { body, find, timeouts, intervals, tick };
     }
 
-    // 1. Auto physical break inside 入袋开关
+    // 1. Auto physical break inside 自动打球 (separated from 入袋开关)
     const fBreak = setupSolverScene('eight');
     const ui1 = mountControls(fBreak);
     assert.equal(ui1.body.children.length, 2);
@@ -362,11 +362,16 @@ test('live_controls unifies autoBreak and autoLagLeftRail inside 入袋开关 an
     assert.equal(ui1.find(ui1.body, 'poolguide-break-expand'), null);
 
     const pocketOpts = ui1.find(ui1.body, 'poolguide-pocket-options');
+    const autoOpts = ui1.find(ui1.body, 'poolguide-auto-options');
     const autoBreakBtn = ui1.find(ui1.body, 'poolguide-toggle-autoBreak');
+    const autoNineBreak9Btn = ui1.find(ui1.body, 'poolguide-toggle-autoNineBreak9');
     const autoLagBtn = ui1.find(ui1.body, 'poolguide-toggle-autoLagLeftRail');
-    assert.ok(pocketOpts && autoBreakBtn && autoLagBtn);
-    assert.equal(autoBreakBtn.parentNode, pocketOpts);
-    assert.equal(autoLagBtn.parentNode, pocketOpts);
+    assert.ok(pocketOpts && autoOpts && autoBreakBtn && autoNineBreak9Btn && autoLagBtn);
+    assert.equal(autoBreakBtn.parentNode, autoOpts);
+    assert.equal(autoNineBreak9Btn.parentNode, autoOpts);
+    assert.equal(autoLagBtn.parentNode, autoOpts);
+    assert.notEqual(autoBreakBtn.parentNode, pocketOpts);
+    assert.notEqual(autoNineBreak9Btn.parentNode, pocketOpts);
 
     autoBreakBtn.fire('click');
     assert.equal(fBreak.s.__poolGuideExtender.settings.autoBreak, true);
@@ -400,6 +405,7 @@ test('non-physical bountyTenPocket is removed and guide_extender.py exposes auto
     assert.throws(() => f.s.__poolGuideExtender.configurePocket('bountyTenPocket', true), /Unknown pocket switch/);
     assert.match(guideExtenderPy, /"break_solver\.js"/);
     assert.match(guideExtenderPy, /"autoBreak"/);
+    assert.match(guideExtenderPy, /"autoNineBreak9"/);
     assert.match(guideExtenderPy, /"autoLagLeftRail"/);
     assert.doesNotMatch(guideExtenderPy, /bountyTenPocket/);
 });
@@ -445,4 +451,123 @@ test('break_solver clamps spin to PoolMath.CUE_PROPERTIES_SPIN, syncs getBallUpd
     const pks = sim.m_cShotResults.pocketCollisions || [];
     assert.ok(!pks.some(p => p.ball.number === 0), 'real synced shot must not scratch');
     assert.ok(pks.some(p => p.ball.number > 0 && p.ball.number !== 8), 'real synced shot must pot predicted ball(s)');
+});
+
+test('solveNineGoldenBreakSync finds verified pure-physics Golden 9 on standard 9-ball rack and enforces turn guards', () => {
+    const f = setupSolverScene('nine', { maxPower: 900 });
+    f.s.PoolMath.CUE_PROPERTIES_SPIN = 0.8;
+    const solver = f.s.__poolGuideBreakSolver;
+
+    // Own 9-ball break is ready; opponent turn or 8-ball mode is rejected
+    assert.equal(solver.isReadyForAutoNineBreak9(f.guide), true);
+    f.guide._gameView._curChairId = 2;
+    f.guide._gameView.myChairId = 1;
+    assert.equal(solver.isReadyForAutoNineBreak9(f.guide), false);
+    f.guide._gameView._curChairId = 1;
+    assert.equal(solver.isReadyForAutoNineBreak9(f.guide), true);
+
+    const fEight = setupSolverScene('eight', { maxPower: 900 });
+    assert.equal(fEight.s.__poolGuideBreakSolver.isReadyForAutoNineBreak9(fEight.guide), false);
+
+    // Solve Golden 9 without mutating real balls
+    const before = f.table.m_cBalls.map(b => ({ x: b.position.x, y: b.position.y, state: b.state }));
+    const rec = solver.solveNineGoldenBreakSync(f.guide);
+    assert.equal(rec.ok, true, rec.error);
+    assert.equal(rec.mode, 'nine');
+    assert.equal(rec.goldenNine, true, 'expected verified Golden 9 on standard 9-ball rack at 900 power');
+    assert.ok(rec.potted.some(p => p.number === 9));
+    f.table.m_cBalls.forEach((b, idx) => {
+        assert.equal(b.position.x, before[idx].x);
+        assert.equal(b.position.y, before[idx].y);
+        assert.equal(b.state, before[idx].state);
+    });
+
+    // Independently replay full 1600-step physics to verify first hit = 1, 9-ball potted, zero scratch
+    const sim = solver.buildSimulator(f.table);
+    sim.m_cShotResults.clear();
+    sim.setTableData(8, f.table.m_cTableShape, f.table.m_cTableProperties.pockets);
+    sim.setBalls(f.table.m_cBalls, null, 0, false);
+    sim.resetBalls();
+    sim.m_cBalls[0].position.init(rec.cueX, rec.cueY);
+    f.s.Table.calculateShot(sim.m_cBalls[0], rec.power, rec.angle, rec.englishX, rec.englishY);
+    for (let step = 0; step < 1600; step++) {
+        if (!sim.process(0.01)) break;
+    }
+    const sr = sim.m_cShotResults;
+    const fc = sr.ballCollisions && sr.ballCollisions[0];
+    assert.ok(fc, 'expected ball collision');
+    const first = fc.ballA.number === 0 ? fc.ballB : fc.ballA;
+    assert.equal(first.number, 1, 'must legally hit 1-ball first');
+    const pks = sr.pocketCollisions || [];
+    assert.ok(!pks.some(p => p.ball.number === 0), 'must not scratch cue ball');
+    assert.ok(pks.some(p => p.ball.number === 9), 'must legally pot 9-ball on break');
+});
+
+test('live_controls autoNineBreak9 fires Golden 9 once on 9-ball break independently of autoBreak and ignores 8-ball', () => {
+    function mountControls(f) {
+        class Element {
+            constructor(tag) { this.tagName = tag; this.style = {}; this.children = []; this.events = {}; this.attributes = {}; }
+            appendChild(child) { child.parentNode = this; this.children.push(child); return child; }
+            removeChild(child) { this.children = this.children.filter(item => item !== child); child.parentNode = null; }
+            setAttribute(name, value) { this.attributes[name] = value; }
+            addEventListener(name, callback) { this.events[name] = callback; }
+            fire(name = 'click') { this.events[name]({ stopPropagation() {} }); }
+        }
+        const body = new Element('body');
+        const badge = new Element('div');
+        badge.id = 'poolguide-status';
+        body.appendChild(badge);
+        const find = (node, id) => node.id === id ? node : node.children.map(c => find(c, id)).find(Boolean) || null;
+        f.s.document = { body, createElement: tag => new Element(tag), getElementById: id => find(body, id) };
+        f.s.localStorage = { getItem: () => null, setItem: () => {} };
+        const timeouts = new Map();
+        const intervals = new Map();
+        let nextId = 0;
+        f.s.setTimeout = (cb) => { const id = ++nextId; timeouts.set(id, () => cb()); return id; };
+        f.s.clearTimeout = id => timeouts.delete(id);
+        f.s.setInterval = cb => { const id = ++nextId; intervals.set(id, cb); return id; };
+        f.s.clearInterval = id => intervals.delete(id);
+        f.s.egret.MainContext.instance.stage.$children = [f.guide];
+        vm.runInContext(liveControlsCode, f.s);
+        f.s.__poolGuideControls.mount(f.s.__poolGuideExtender);
+        const drainTimeouts = () => {
+            let guard = 0;
+            while (timeouts.size > 0 && guard++ < 1000) {
+                for (const [id, fn] of [...timeouts.entries()]) {
+                    timeouts.delete(id);
+                    fn();
+                }
+            }
+        };
+        const tick = () => {
+            for (const fn of intervals.values()) fn();
+            drainTimeouts();
+        };
+        return { body, badge, find, tick };
+    }
+
+    // 1. 9-ball break with ONLY autoNineBreak9 enabled -> fires Golden 9 once
+    const fNine = setupSolverScene('nine', { maxPower: 900 });
+    fNine.s.PoolMath.CUE_PROPERTIES_SPIN = 0.8;
+    const uiNine = mountControls(fNine);
+    const btnNine = uiNine.find(uiNine.body, 'poolguide-toggle-autoNineBreak9');
+    assert.ok(btnNine);
+    btnNine.fire('click');
+    assert.equal(fNine.s.__poolGuideExtender.settings.autoNineBreak9, true);
+    assert.equal(fNine.s.__poolGuideExtender.settings.autoBreak, false);
+    assert.match(uiNine.badge.textContent, /9球黄金9/);
+
+    uiNine.tick();
+    assert.equal(fNine.shotsFired.length, 1);
+    assert.match(uiNine.find(uiNine.body, 'poolguide-auto-hint').textContent, /黄金9直胜/);
+    // Must not double-fire on subsequent ticks
+    uiNine.tick();
+    assert.equal(fNine.shotsFired.length, 1);
+
+    // 2. 8-ball break with ONLY autoNineBreak9 enabled -> does NOT fire
+    const fEight = setupSolverScene('eight', { maxPower: 900 });
+    const uiEight = mountControls(fEight);
+    uiEight.find(uiEight.body, 'poolguide-toggle-autoNineBreak9').fire('click');
+    uiEight.tick();
+    assert.equal(fEight.shotsFired.length, 0);
 });

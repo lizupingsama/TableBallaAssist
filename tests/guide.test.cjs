@@ -384,3 +384,23 @@ test('suppresses startup gift ad popups, purges queued ads, keeps non-ad rewards
     assert.equal(IndexView.prototype.updataRankGiftSate, origUpdataRankGiftSate);
     assert.equal(s.PopupWindowManager.push, origPush);
 });
+
+test('originalGuide mode bypasses length extension and forced split without removing hooks', () => {
+    const s = fixture();
+    s.call('apply', { mode: 'fixed', length: 220, showSplit: true, originalGuide: false });
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).length, 220);
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).flag, true);
+    assert.equal(s.guide.drawGuideLessSharpAngle2(.5), 220);
+
+    s.__poolGuideExtender.configureOriginalGuide(true);
+    assert.equal(s.__poolGuideExtender.settings.originalGuide, true);
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).length, 42.5);
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).flag, false);
+    assert.equal(s.guide.drawGuideLessSharpAngle2(.5), 85);
+
+    s.__poolGuideExtender.configureOriginalGuide(false);
+    assert.equal(s.__poolGuideExtender.settings.originalGuide, false);
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).length, 220);
+    assert.equal(s.guide.drawGuideLessSharpAngle(.5).flag, true);
+    assert.equal(s.guide.drawGuideLessSharpAngle2(.5), 220);
+});

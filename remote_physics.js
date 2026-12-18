@@ -81,6 +81,13 @@
                         state.settings.length = settings.length;
                         state.settings.factor = settings.factor;
                         state.settings.showSplit = settings.showSplit;
+                        if (typeof settings.originalGuide === 'boolean') {
+                            if (typeof state.configureOriginalGuide === 'function') {
+                                state.configureOriginalGuide(settings.originalGuide);
+                            } else {
+                                state.settings.originalGuide = settings.originalGuide;
+                            }
+                        }
                         state.configureBanks(settings.bankPrediction, settings.bankCount);
                         for (var p = 0; p < 3; p++) {
                             var name = ['firstHitPocket', 'snookerAllReds', 'eightBallAllButBlack'][p];
@@ -143,7 +150,7 @@
             socket.send(JSON.stringify({type: 'ping', at: lastPing}));
         }
         if (inflight && now() - inflight.at > 1500 && socket) { disconnect('预测响应超时'); return; }
-        if (!active || !state.settings.bankPrediction || (root.document && root.document.hidden)) { return; }
+        if (!active || !state.settings.bankPrediction || state.settings.originalGuide || (root.document && root.document.hidden)) { return; }
         redraw(active.guide);
     }
     function predict(guide, angle, settings, badContact, split) {

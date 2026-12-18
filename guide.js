@@ -197,19 +197,29 @@
     }
     var settings = {mode: mode, length: length, factor: factor,
         showSplit: input.showSplit === true, bankPrediction: input.bankPrediction === true, bankCount: bankCount,
+        originalGuide: input.originalGuide === true,
         firstHitPocket: input.firstHitPocket === true,
         snookerAllReds: input.snookerAllReds === true,
         eightBallAllButBlack: input.eightBallAllButBlack === true,
         autoBreak: input.autoBreak === true,
+        autoNineBreak9: input.autoNineBreak9 === true,
         autoLagLeftRail: input.autoLagLeftRail === true,
         autoEightBall: input.autoEightBall === true,
         autoEightStyle: input.autoEightStyle === 'aggressive' ? 'aggressive' : 'steady',
+        autoShotSpeed: (input.autoShotSpeed === 'medium' || input.autoShotSpeed === 'fast') ? input.autoShotSpeed : 'slow',
         autoRankMatch: input.autoRankMatch === true,
         autoWuJin: input.autoWuJin === true,
         autoWuJinLoop: input.autoWuJinLoop === true,
-        autoSnooker: input.autoSnooker === true};
+        autoSnooker: input.autoSnooker === true,
+        autoLuckBall: input.autoLuckBall === true};
+    if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.setShotSpeedMode === 'function') {
+        root.__poolGuideBreakSolver.setShotSpeedMode(settings.autoShotSpeed);
+    }
     if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
         root.__poolGuideEightBallAuto.setStyleMode(settings.autoEightStyle);
+    }
+    if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.setStyleMode === 'function') {
+        root.__poolGuideSnookerAuto.setStyleMode(settings.autoEightStyle);
     }
     if (hasPocketOption(settings) && !pocketApiAvailable()) {
         return {ok: false, reason: 'unsupported-first-hit-pocket-api'};
@@ -221,7 +231,17 @@
     if (previous) {
         previous.settings = settings;
         if (hasPocketOption(settings)) { installPocketHooks(previous); }
-        if (!settings.bankPrediction) { previous.lastPrediction = null; previous.bankError = null; }
+        if (!settings.bankPrediction || settings.originalGuide) {
+            previous.lastPrediction = null;
+            previous.bankError = null;
+            for (var po = 0; po < previous.overlays.length; po++) {
+                hideOverlayEntry(previous.overlays[po]);
+            }
+        }
+        if (root.__poolGuidePhysics) {
+            var existingGuides = discoverGuides();
+            for (var pg = 0; pg < existingGuides.length; pg++) { root.__poolGuidePhysics.invalidate(existingGuides[pg]); }
+        }
         purgeQueuedAdPopups(previous);
         var updated = status(previous);
         updated.redraw = redraw();
@@ -910,7 +930,9 @@
         return function () {
             var entry = overlayEntry(this, false);
             hideOverlayEntry(entry);
-            if (this._isGuanZhan || isOpponentCueGuide(this)) { return original.apply(this, arguments); }
+            if (this._isGuanZhan || isOpponentCueGuide(this) || state.settings.originalGuide) {
+                return original.apply(this, arguments);
+            }
             var hadFlag = Object.prototype.hasOwnProperty.call(this, '_isOpenFuZhu');
             var savedFlag = this._isOpenFuZhu;
             state.active++;
@@ -940,7 +962,7 @@
     function updateGuideFactory(original) {
         return function () {
             state.updateCount++;
-            if (syncTuiQiuGuide(this)) { return; }
+            if (!state.settings.originalGuide && syncTuiQiuGuide(this)) { return; }
             var before = state.drawStamp;
             try { return original.apply(this, arguments); }
             finally {
@@ -967,7 +989,7 @@
         if (visibleDesc && visibleDesc.configurable !== false && typeof visibleDesc.set === 'function') {
             var wrappedVisibleSet = function (visible) {
                 visibleDesc.set.call(this, visible);
-                if (visible && this.m_cVisualGuide && isOwnTuiQiuCue(this)) {
+                if (!state.settings.originalGuide && visible && this.m_cVisualGuide && isOwnTuiQiuCue(this)) {
                     this.m_cVisualGuide.visible = true;
                 }
             };
@@ -1046,6 +1068,16 @@
         return result;
     };
     state.configureAuto = function (name, enabled) {
+        if (name === 'autoShotSpeed') {
+            if (enabled !== 'slow' && enabled !== 'medium' && enabled !== 'fast') {
+                throw new Error('Unknown auto shot speed');
+            }
+            state.settings.autoShotSpeed = enabled;
+            if (root.__poolGuideBreakSolver && typeof root.__poolGuideBreakSolver.setShotSpeedMode === 'function') {
+                root.__poolGuideBreakSolver.setShotSpeedMode(enabled);
+            }
+            return status(state);
+        }
         if (name === 'autoEightStyle') {
             if (enabled !== 'steady' && enabled !== 'aggressive') {
                 throw new Error('Unknown eight-ball style');
@@ -1054,15 +1086,38 @@
             if (root.__poolGuideEightBallAuto && typeof root.__poolGuideEightBallAuto.setStyleMode === 'function') {
                 root.__poolGuideEightBallAuto.setStyleMode(enabled);
             }
+            if (root.__poolGuideSnookerAuto && typeof root.__poolGuideSnookerAuto.setStyleMode === 'function') {
+                root.__poolGuideSnookerAuto.setStyleMode(enabled);
+            }
             return status(state);
         }
-        if (['autoBreak', 'autoLagLeftRail', 'autoEightBall', 'autoRankMatch', 'autoWuJin', 'autoWuJinLoop', 'autoSnooker'].indexOf(name) < 0 || typeof enabled !== 'boolean') {
+        if (['autoBreak', 'autoNineBreak9', 'autoLagLeftRail', 'autoEightBall', 'autoRankMatch', 'autoWuJin', 'autoWuJinLoop', 'autoSnooker', 'autoLuckBall'].indexOf(name) < 0 || typeof enabled !== 'boolean') {
             throw new Error('Unknown auto physics switch');
         }
         state.settings[name] = enabled;
         return status(state);
     };
     state.findGuides = discoverGuides;
+    state.configureOriginalGuide = function (enabled) {
+        if (typeof enabled !== 'boolean') {
+            throw new Error('原版辅助线开关需为布尔值');
+        }
+        state.settings.originalGuide = enabled;
+        if (enabled) {
+            state.lastPrediction = null;
+            state.bankError = null;
+            for (var o = 0; o < state.overlays.length; o++) {
+                hideOverlayEntry(state.overlays[o]);
+            }
+        }
+        if (root.__poolGuidePhysics) {
+            var guides = discoverGuides();
+            for (var i = 0; i < guides.length; i++) { root.__poolGuidePhysics.invalidate(guides[i]); }
+        }
+        var result = status(state);
+        result.redraw = redraw();
+        return result;
+    };
     state.configureBanks = function (enabled, count) {
         if (!isFinite(count) || Math.floor(count) !== count || count < 1 || count > 6) {
             throw new Error('反弹次数需为 1–6 的整数');

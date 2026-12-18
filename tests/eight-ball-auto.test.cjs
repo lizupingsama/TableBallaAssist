@@ -746,6 +746,374 @@ test('10. Human-like executeShotAsync sweeps cue angle, ramps power bar smoothly
     assert.equal(f.shotsFired.length, 1, 'cancelled executeShotAsync must not shoot');
 });
 
+test('10b. Two-phase aiming clicks toward target ball roughly, pauses, then fine-tunes to exact targetAngle', () => {
+    function shortestDelta(a, b) {
+        let d = b - a;
+        while (d > Math.PI) d -= 2 * Math.PI;
+        while (d <= -Math.PI) d += 2 * Math.PI;
+        return d;
+    }
+    function runAimTrial(opts = {}) {
+        const f = setupEightScene({ ruleState: 2, myGroup: 1 });
+        f.cue.position.init(-40, 0);
+        if (opts.noTargetBallOnRay) {
+            f.balls[1].state = f.Ball.nSTATE_IN_PLAY; f.balls[1].position.init(-110, 45);
+        } else {
+            f.balls[1].state = f.Ball.nSTATE_IN_PLAY; f.balls[1].position.init(60, -20);
+        }
+
+        let simNow = 1000;
+        const aimEvents = [];
+        f.guide._gameView.m_cAimEventQueue = {
+            lock: false,
+            push(ev) { aimEvents.push(ev); }
+        };
+        f.s.CueRotatedAimEvent = function (angle, time) {
+            this.type = 'cueRotated';
+            this.angle = angle;
+            this.time = time;
+        };
+        f.s.egret.getTimer = () => simNow;
+
+        const angleHistory = [];
+        const delays = [];
+        const origUpdate = f.guide.updateGuide;
+        f.guide.updateGuide = function () {
+            angleHistory.push({ angle: f.guide.visualCue.logicalRotation, time: simNow });
+            origUpdate.call(this);
+        };
+
+        const timeouts = new Map();
+        let nextId = 0;
+        f.s.setTimeout = (cb, ms) => {
+            const id = ++nextId;
+            delays.push(ms);
+            timeouts.set(id, { cb, ms });
+            return id;
+        };
+        f.s.clearTimeout = id => timeouts.delete(id);
+
+        const rec = opts.rec || f.auto.solveTurnSync(f.guide);
+        assert.equal(rec.ok, true);
+        if (opts.fastClock) { rec.fastClock = true; }
+        const targetAngle = f.s.PoolCanvas ? f.s.PoolCanvas.truncateNumber(rec.angle) : rec.angle;
+        f.guide.visualCue.logicalRotation = targetAngle + (opts.startOffset !== undefined ? opts.startOffset : 1.2);
+
+        let doneRes = null;
+        f.s.__poolGuideBreakSolver.executeShotAsync(f.guide, rec, { onDone: r => { doneRes = r; } });
+        while (timeouts.size > 0) {
+            for (const [id, item] of [...timeouts.entries()]) {
+                timeouts.delete(id);
+                simNow += item.ms;
+                item.cb();
+            }
+        }
+        assert.ok(doneRes && doneRes.ok);
+        assert.equal(f.shotsFired.length, 1);
+        return { f, rec, targetAngle, angleHistory, delays, aimEvents, totalMs: simNow - 1000 };
+    }
+
+    // 1. Large initial offset with direct target ball across 5 runs (covers overshoot + direct branches)
+    for (let run = 0; run < 5; run++) {
+        const res = runAimTrial({ startOffset: 1.2 });
+        const startAngle = res.targetAngle + 1.2;
+        const roughAngle = res.angleHistory[0].angle;
+        const roughJump = Math.abs(shortestDelta(startAngle, roughAngle));
+        const remAfterRough = Math.abs(shortestDelta(roughAngle, res.targetAngle));
+        assert.ok(roughJump > 0.6, `expected initial rough tap to cover >50% of 1.2 rad gap, got ${roughJump}`);
+        assert.ok(remAfterRough >= 0.02 && remAfterRough < 0.45,
+            `expected rough tap near target ball without snapping straight to final angle, rem=${remAfterRough}`);
+        // Post-tap pause before first fine-tune step
+        const pauseAfterTap = res.angleHistory[1].time - res.angleHistory[0].time;
+        assert.ok(pauseAfterTap >= 200, `expected >=200ms human pause after rough tap, got ${pauseAfterTap}ms`);
+        // Fine-tune increments must be much smaller than initial rough jump
+        for (let i = 1; i < res.angleHistory.length - 1; i++) {
+            const stepDelta = Math.abs(shortestDelta(res.angleHistory[i].angle, res.angleHistory[i + 1].angle));
+            assert.ok(stepDelta < roughJump * 0.4, `fine-tune step ${stepDelta} should be smaller than rough jump ${roughJump}`);
+        }
+        assert.equal(res.f.shotsFired[0].angle, res.targetAngle, 'final shot must land on exact targetAngle');
+        assert.ok(res.aimEvents.length >= 3, 'must emit rough tap, pause hold, and fine-tune aim events');
+        assert.equal(res.aimEvents[0].angle, roughAngle);
+        assert.equal(res.aimEvents[res.aimEvents.length - 1].angle, res.targetAngle);
+    }
+
+    // 2. Small initial offset (< 0.14 rad) fine-tunes smoothly without rough jump
+    const smallRes = runAimTrial({ startOffset: 0.06 });
+    const smallFirstStep = Math.abs(shortestDelta(smallRes.targetAngle + 0.06, smallRes.angleHistory[0].angle));
+    assert.ok(smallFirstStep < 0.04, `small initial delta should smooth-step directly, got first step ${smallFirstStep}`);
+    assert.equal(smallRes.f.shotsFired[0].angle, smallRes.targetAngle);
+
+    // 3. Kick-like shot with no target ball along target ray, plus fastClock timing comparison
+    const kickRec = {
+        ok: true,
+        kind: 'eight',
+        cueX: -40,
+        cueY: 0,
+        moveCue: false,
+        angle: -0.35,
+        power: 180,
+        englishX: 0,
+        englishY: 0
+    };
+    const kickRes = runAimTrial({ noTargetBallOnRay: true, startOffset: 1.0, rec: kickRec });
+    const kickRoughJump = Math.abs(shortestDelta(kickRes.targetAngle + 1.0, kickRes.angleHistory[0].angle));
+    assert.ok(kickRoughJump > 0.5, `kick rough tap should still jump close to target ray, got ${kickRoughJump}`);
+    assert.equal(kickRes.f.shotsFired[0].angle, kickRes.targetAngle);
+
+    const fastRes = runAimTrial({ noTargetBallOnRay: true, startOffset: 1.0, rec: Object.assign({}, kickRec), fastClock: true });
+    assert.equal(fastRes.f.shotsFired[0].angle, fastRes.targetAngle);
+    assert.ok(fastRes.totalMs < kickRes.totalMs, `fastClock (${fastRes.totalMs}ms) must be faster than normal (${kickRes.totalMs}ms)`);
+});
+
+test('10c. Human-like pacing adds post-aim pause, spin pause, deliberate pullback, and hold before shooting', () => {
+    function runTimingTrial(opts = {}) {
+        const f = setupEightScene({ ruleState: 2, myGroup: 1 });
+        f.cue.position.init(-40, 0);
+        f.balls[1].state = f.Ball.nSTATE_IN_PLAY; f.balls[1].position.init(60, -20);
+
+        let simNow = 1000;
+        const angleHistory = [];
+        const powerHistory = [];
+        const englishChanges = [];
+        let shotFiredAt = null;
+
+        let exVal = 0;
+        let eyVal = 0;
+        f.guide._gameView.poolCanvas.englishControl = {
+            get englishX() { return exVal; },
+            set englishX(v) { exVal = v; },
+            get englishY() { return eyVal; },
+            set englishY(v) {
+                eyVal = v;
+                englishChanges.push({ englishX: exVal, englishY: eyVal, time: simNow });
+            }
+        };
+        f.guide._gameView.m_cAimEventQueue = { lock: false, push() {} };
+        f.s.EnglishChangedAimEvent = function (x, y, t) { this.x = x; this.y = y; this.time = t; };
+        f.s.CueRotatedAimEvent = function (a, t) { this.angle = a; this.time = t; };
+        f.s.egret.getTimer = () => simNow;
+
+        const origUpdate = f.guide.updateGuide;
+        f.guide.updateGuide = function () {
+            angleHistory.push({ angle: f.guide.visualCue.logicalRotation, time: simNow });
+            origUpdate.call(this);
+        };
+        f.guide.visualCue.setPower = function (p) {
+            this.power = p;
+            powerHistory.push({ power: p, time: simNow });
+        };
+        const origShoot = f.guide.visualCue.shootBall;
+        f.guide.visualCue.shootBall = function () {
+            shotFiredAt = simNow;
+            origShoot.call(this);
+        };
+
+        const timeouts = new Map();
+        let nextId = 0;
+        f.s.setTimeout = (cb, ms) => {
+            const id = ++nextId;
+            timeouts.set(id, { cb, ms });
+            return id;
+        };
+        f.s.clearTimeout = id => timeouts.delete(id);
+
+        const baseRec = f.auto.solveTurnSync(f.guide);
+        assert.equal(baseRec.ok, true);
+        const rec = Object.assign({}, baseRec, {
+            power: 220,
+            englishX: 0,
+            englishY: opts.englishY !== undefined ? opts.englishY : 0,
+            fastClock: !!opts.fastClock
+        });
+        const targetAngle = f.s.PoolCanvas ? f.s.PoolCanvas.truncateNumber(rec.angle) : rec.angle;
+        const targetPower = f.s.PoolCanvas ? f.s.PoolCanvas.truncateNumber(rec.power) : rec.power;
+        f.guide.visualCue.logicalRotation = targetAngle + 0.9;
+
+        let doneRes = null;
+        f.s.__poolGuideBreakSolver.executeShotAsync(f.guide, rec, { onDone: r => { doneRes = r; } });
+        while (timeouts.size > 0) {
+            for (const [id, item] of [...timeouts.entries()]) {
+                timeouts.delete(id);
+                simNow += item.ms;
+                item.cb();
+            }
+        }
+        assert.ok(doneRes && doneRes.ok);
+        assert.equal(f.shotsFired.length, 1);
+        return {
+            f,
+            targetAngle,
+            targetPower,
+            angleHistory,
+            powerHistory,
+            englishChanges,
+            shotFiredAt,
+            totalMs: simNow - 1000
+        };
+    }
+
+    // 1. Normal shot without spin across 5 runs (covers overshoot + hesitation + decelerating pull branches)
+    for (let run = 0; run < 5; run++) {
+        const res = runTimingTrial({ englishY: 0 });
+        const lastAimTime = res.angleHistory[res.angleHistory.length - 1].time;
+        const firstPullTime = res.powerHistory[0].time;
+        const lastPullTime = res.powerHistory[res.powerHistory.length - 2].time;
+
+        assert.ok(firstPullTime - lastAimTime >= 500,
+            `expected >=500ms post-aim pause before pullback, got ${firstPullTime - lastAimTime}ms`);
+        assert.ok(res.powerHistory.length >= 12,
+            `expected >=11 deliberate pullback steps + final executeShot, got ${res.powerHistory.length}`);
+        assert.ok(lastPullTime - firstPullTime >= 800,
+            `expected >=800ms pullback duration, got ${lastPullTime - firstPullTime}ms`);
+        assert.ok(res.shotFiredAt - lastPullTime >= 250,
+            `expected >=250ms hold before releasing shot, got ${res.shotFiredAt - lastPullTime}ms`);
+        assert.ok(res.totalMs >= 2500 && res.totalMs <= 8500,
+            `expected total execution in [2500, 8500]ms, got ${res.totalMs}ms`);
+        assert.equal(res.f.shotsFired[0].angle, res.targetAngle);
+        assert.equal(res.f.shotsFired[0].power, res.targetPower);
+    }
+
+    // 2. Normal shot with non-zero spin pauses before setting spin and again before pullback
+    const spinRes = runTimingTrial({ englishY: 0.4 });
+    const preSpinAimTime = spinRes.angleHistory[spinRes.angleHistory.length - 2].time;
+    const spinTime = spinRes.englishChanges[0].time;
+    const spinPullTime = spinRes.powerHistory[0].time;
+    assert.ok(spinTime - preSpinAimTime >= 280,
+        `expected >=280ms pause before setting spin, got ${spinTime - preSpinAimTime}ms`);
+    assert.ok(spinPullTime - spinTime >= 400,
+        `expected >=400ms pause between setting spin and pullback, got ${spinPullTime - spinTime}ms`);
+    assert.equal(spinRes.f.shotsFired[0].englishY, spinRes.f.s.PoolCanvas.truncateNumber(0.4));
+    assert.equal(spinRes.f.shotsFired[0].angle, spinRes.targetAngle);
+    assert.equal(spinRes.f.shotsFired[0].power, spinRes.targetPower);
+
+    // 3. fastClock keeps total execution snappy for tight shot clocks
+    const fastRes = runTimingTrial({ englishY: 0.3, fastClock: true });
+    assert.ok(fastRes.totalMs < 2200, `expected fastClock total <2200ms, got ${fastRes.totalMs}ms`);
+    assert.equal(fastRes.f.shotsFired[0].angle, fastRes.targetAngle);
+    assert.equal(fastRes.f.shotsFired[0].power, fastRes.targetPower);
+});
+
+test('10d. Endgame pacing stays consistent via solveMs compensation, soft-power steps, and live GameTimer awareness', () => {
+    function runClockTrial(opts = {}) {
+        const f = setupEightScene({ ruleState: 2, myGroup: 1 });
+        f.cue.position.init(-40, 0);
+        f.balls[1].state = f.Ball.nSTATE_IN_PLAY; f.balls[1].position.init(60, -20);
+
+        let simNow = 1000;
+        const angleHistory = [];
+        const powerHistory = [];
+        let shotFiredAt = null;
+
+        if (opts.timer) {
+            f.guide._gameView.getTimer = id => (id === 1 ? opts.timer : null);
+        }
+        f.guide._gameView.m_cAimEventQueue = { lock: false, push() {} };
+        f.s.CueRotatedAimEvent = function (a, t) { this.angle = a; this.time = t; };
+        f.s.egret.getTimer = () => simNow;
+
+        const origUpdate = f.guide.updateGuide;
+        f.guide.updateGuide = function () {
+            angleHistory.push({ angle: f.guide.visualCue.logicalRotation, time: simNow });
+            origUpdate.call(this);
+        };
+        f.guide.visualCue.setPower = function (p) {
+            this.power = p;
+            powerHistory.push({ power: p, time: simNow });
+        };
+        const origShoot = f.guide.visualCue.shootBall;
+        f.guide.visualCue.shootBall = function () {
+            shotFiredAt = simNow;
+            origShoot.call(this);
+        };
+
+        const timeouts = new Map();
+        let nextId = 0;
+        f.s.setTimeout = (cb, ms) => {
+            const id = ++nextId;
+            timeouts.set(id, { cb, ms });
+            return id;
+        };
+        f.s.clearTimeout = id => timeouts.delete(id);
+
+        const baseRec = f.auto.solveTurnSync(f.guide);
+        assert.equal(baseRec.ok, true);
+        const rec = Object.assign({}, baseRec, {
+            power: opts.power !== undefined ? opts.power : 200,
+            englishX: 0,
+            englishY: 0,
+            fastClock: !!opts.fastClock,
+            solveMs: opts.solveMs
+        });
+        const targetAngle = f.s.PoolCanvas ? f.s.PoolCanvas.truncateNumber(rec.angle) : rec.angle;
+        const targetPower = f.s.PoolCanvas ? f.s.PoolCanvas.truncateNumber(rec.power) : rec.power;
+        f.guide.visualCue.logicalRotation = targetAngle + (opts.startOffset !== undefined ? opts.startOffset : 0.9);
+
+        let doneRes = null;
+        f.s.__poolGuideBreakSolver.executeShotAsync(f.guide, rec, { onDone: r => { doneRes = r; } });
+        while (timeouts.size > 0) {
+            for (const [id, item] of [...timeouts.entries()]) {
+                timeouts.delete(id);
+                simNow += item.ms;
+                item.cb();
+            }
+        }
+        assert.ok(doneRes && doneRes.ok);
+        assert.equal(f.shotsFired.length, 1);
+        return {
+            f,
+            targetAngle,
+            targetPower,
+            angleHistory,
+            powerHistory,
+            shotFiredAt,
+            totalMs: simNow - 1000
+        };
+    }
+
+    // 1. Fast endgame solveMs (80ms) compensates thinking delay vs slow early-game solveMs (2200ms)
+    const slowSolveRes = runClockTrial({ solveMs: 2200 });
+    const fastSolveRes = runClockTrial({ solveMs: 80 });
+    const slowFirstAngleMs = slowSolveRes.angleHistory[0].time - 1000;
+    const fastFirstAngleMs = fastSolveRes.angleHistory[0].time - 1000;
+    assert.ok(fastFirstAngleMs - slowFirstAngleMs >= 800,
+        `expected fast endgame solveMs to add >=800ms observation pause (fast=${fastFirstAngleMs}ms, slow=${slowFirstAngleMs}ms)`);
+    assert.equal(fastSolveRes.f.shotsFired[0].angle, fastSolveRes.targetAngle);
+    assert.equal(fastSolveRes.f.shotsFired[0].power, fastSolveRes.targetPower);
+
+    // 2. Endgame small angle delta (<0.14 rad) + soft power (70) still pauses before fine-tuning and pulls deliberately
+    const endgameRes = runClockTrial({ startOffset: 0.06, power: 70, solveMs: 90 });
+    const endgameFineCount = endgameRes.angleHistory.length - 1; // exclude trailing finishAimAndPullBack update
+    const firstPullMs = endgameRes.powerHistory[0].time;
+    const lastPullMs = endgameRes.powerHistory[endgameRes.powerHistory.length - 2].time;
+    assert.ok(endgameRes.angleHistory[0].time - 1000 >= 1500,
+        `expected solve-compensated wait + pre-fine inspection pause before first angle tweak, got ${endgameRes.angleHistory[0].time - 1000}ms`);
+    assert.ok(endgameFineCount >= 7, `expected >=7 fine-tune steps in endgame, got ${endgameFineCount}`);
+    assert.ok(endgameRes.powerHistory.length >= 13,
+        `expected >=12 soft-power pullback steps + executeShot, got ${endgameRes.powerHistory.length}`);
+    assert.ok(lastPullMs - firstPullMs >= 900,
+        `expected soft endgame pullback >=900ms, got ${lastPullMs - firstPullMs}ms`);
+    assert.equal(endgameRes.f.shotsFired[0].angle, endgameRes.targetAngle);
+    assert.equal(endgameRes.f.shotsFired[0].power, endgameRes.targetPower);
+
+    // 3. Live GameTimer awareness: generous clock overrides rec.fastClock rush; tight clock compresses smoothly
+    const generousClockRes = runClockTrial({
+        fastClock: true,
+        timer: { totalTime: 15000, remainTime: 14000, runTime: 1000 }
+    });
+    assert.ok(generousClockRes.totalMs >= 3000,
+        `expected generous live clock (14s left) to stay calm even with fastClock=true, got ${generousClockRes.totalMs}ms`);
+    assert.equal(generousClockRes.f.shotsFired[0].angle, generousClockRes.targetAngle);
+
+    const tightClockRes = runClockTrial({
+        fastClock: true,
+        timer: { totalTime: 8000, remainTime: 4200, runTime: 3800 }
+    });
+    assert.ok(tightClockRes.totalMs < 2400,
+        `expected tight live clock (4.2s left) to compress execution <2400ms, got ${tightClockRes.totalMs}ms`);
+    assert.equal(tightClockRes.f.shotsFired[0].angle, tightClockRes.targetAngle);
+    assert.equal(tightClockRes.f.shotsFired[0].power, tightClockRes.targetPower);
+});
+
 test('11. Intentional K-ball breakout while potting open ball frees clustered target for next shot', () => {
     const f = setupEightScene({ ruleState: 2, myGroup: 1 });
     f.cue.position.init(-30, -22);

@@ -10,12 +10,39 @@
         nine: '九球',
         bounty: '赏金赛',
         snooker: '斯诺克',
+        luckshoot: '幸运球',
         other: '通用'
     };
     var DT = 0.01;
     var MAX_STEPS = 1600;
     var MAX_LAG_STEPS = 3000;
     var overlays = [];
+    var SHOT_SPEED_FACTORS = {slow: 1.0, medium: 1.2, fast: 1.4};
+    var shotSpeedMode = 'slow';
+
+    function normalizeShotSpeed(mode) {
+        return (mode === 'medium' || mode === 'fast') ? mode : 'slow';
+    }
+
+    function setShotSpeedMode(mode) {
+        shotSpeedMode = normalizeShotSpeed(mode);
+        return shotSpeedMode;
+    }
+
+    function getShotSpeedMode() {
+        return shotSpeedMode;
+    }
+
+    function getShotSpeedFactor() {
+        return SHOT_SPEED_FACTORS[shotSpeedMode] || 1.0;
+    }
+
+    function scaleDelayByShotSpeed(ms, minMs) {
+        var factor = getShotSpeedFactor();
+        if (!(ms > 0) || factor <= 1.0001) { return ms; }
+        var floor = minMs !== undefined ? minMs : 16;
+        return Math.max(floor, Math.round(ms / factor));
+    }
 
     function truncate(value) {
         if (!isFinite(value)) { return 0; }
@@ -104,7 +131,12 @@
         var muls = readPocketMuls(guide);
         var mode = 'other';
 
-        if ((typeof GT.isWUJing === 'function' && GT.isWUJing(gt)) ||
+        if ((GT.LUCK_SHOOT !== undefined && gt === GT.LUCK_SHOOT) ||
+            (GT.LUCK_isInfinite !== undefined && gt === GT.LUCK_isInfinite) ||
+            isClass(rules, 'LuckBallRules') ||
+            (rules && rules.constructor && rules.constructor.name === 'LuckBallRules')) {
+            mode = 'luckshoot';
+        } else if ((typeof GT.isWUJing === 'function' && GT.isWUJing(gt)) ||
             (GT.BALL_8_WUJIN !== undefined && gt === GT.BALL_8_WUJIN) ||
             isClass(rules, 'RulesWuJin') ||
             (rules && rules.constructor && rules.constructor.name === 'RulesWuJin')) {
@@ -114,7 +146,8 @@
             mode = 'bounty';
         } else if ((typeof GT.is9Ball === 'function' && GT.is9Ball(gt)) ||
             (GT.BALL_9 !== undefined && (gt === GT.BALL_9 || gt === GT.RANK_BALL_9 || gt === GT.BALL_9_PRIVATE)) ||
-            isClass(rules, 'Rules9Ball')) {
+            isClass(rules, 'Rules9Ball') ||
+            (rules && rules.constructor && rules.constructor.name === 'Rules9Ball')) {
             mode = 'nine';
         } else if ((typeof GT.isTSBall === 'function' && GT.isTSBall(gt)) ||
             (GT.BALL_NEW !== undefined && (gt === GT.BALL_NEW || gt === GT.RANK_BALL_TS || gt === GT.BALL_TS_PRIVATE)) ||
@@ -341,20 +374,132 @@
         list.push(cand);
     }
 
-    function addBreakAim(list, seen, table, cue, cx, cy, ax, ay, power, ex, ey, moveCue, maxSpin) {
+    function makeBreakAimCandidate(table, cue, cx, cy, ax, ay, power, ex, ey, moveCue, maxSpin, aimOffsetY) {
         var pos = clampCuePosition(table, cue, cx, cy);
         var tx = truncate(pos.x);
         var ty = truncate(pos.y);
         var angle = truncate(Math.atan2(ay - ty, ax - tx));
-        pushUniqueCandidate(list, seen, {
+        return {
             cueX: tx,
             cueY: ty,
             moveCue: !!moveCue,
             angle: angle,
             power: power,
             englishX: truncate(clampSpin(ex, maxSpin)),
-            englishY: truncate(clampSpin(ey, maxSpin))
-        });
+            englishY: truncate(clampSpin(ey, maxSpin)),
+            aimOffsetY: isFinite(aimOffsetY) ? aimOffsetY : 0
+        };
+    }
+
+    function addBreakAim(list, seen, table, cue, cx, cy, ax, ay, power, ex, ey, moveCue, maxSpin, aimOffsetY) {
+        pushUniqueCandidate(
+            list,
+            seen,
+            makeBreakAimCandidate(table, cue, cx, cy, ax, ay, power, ex, ey, moveCue, maxSpin, aimOffsetY)
+        );
+    }
+
+    function buildNineGoldenSeedCandidates(ctx) {
+        var list = [];
+        var seen = {};
+        var table = ctx.table;
+        var cue = ctx.cue;
+        var maxP = ctx.maxPower;
+        var ms = isFinite(ctx.maxSpin) && ctx.maxSpin > 0 ? Math.min(1, ctx.maxSpin) : readMaxSpin();
+        var apex = findRackApex(table, cue);
+        var one = findBallByNumber(table, cue, 1);
+        var nine = findBallByNumber(table, cue, 9);
+        var tx = one ? one.position.x : apex.x;
+        var ty = one ? one.position.y : apex.y;
+        var r = (one && one.radius) || apex.r || 3.53;
+        var headX = (table.m_cTableProperties && table.m_cTableProperties.headSpot) ?
+            table.m_cTableProperties.headSpot.x : cue.position.x;
+        var canMove = ctx.cueMovable;
+        var baseX = canMove ? headX : cue.position.x;
+        var bounds = table.m_cTableCollisionBounds;
+        var halfW = bounds ? (bounds.bottom - bounds.top) / 2 : 61.5;
+        var maxY = Math.max(10, halfW - r - 1.2);
+        var pFull = maxP;
+        var p88 = Math.max(80, Math.min(maxP, Math.round(maxP * 0.88)));
+        var p78 = Math.max(80, Math.min(maxP, Math.round(maxP * 0.78)));
+        var p650 = maxP > 680 ? 650 : Math.max(80, Math.min(maxP, Math.round(maxP * 0.92)));
+        var p900 = maxP > 920 ? 900 : pFull;
+
+        if (canMove) {
+            var r54 = Math.min(maxY, 54);
+            var r52 = Math.min(maxY, 52);
+            var r48 = Math.min(maxY, 48);
+            var r44 = Math.min(maxY, 44);
+            // Ranked by empirical Golden 9 hit rate across 246x123 and 254x127 tables
+            var setups = [
+                [baseX, -15, 0.90, pFull, 0, ms], [baseX, 15, -0.90, pFull, 0, ms],
+                [baseX, -16, 0.80, pFull, 0, 0],  [baseX, 16, -0.80, pFull, 0, 0],
+                [baseX, -r52, 0.55, pFull, 0, 0], [baseX, r52, -0.55, pFull, 0, 0],
+                [baseX, -r48, 0.42, pFull, 0, 0], [baseX, r48, -0.42, pFull, 0, 0],
+                [baseX, -r54, 1.25, pFull, 0, 0], [baseX, r54, -1.25, pFull, 0, 0],
+                [baseX, -r54, 0.28, pFull, 0, 0], [baseX, r54, -0.28, pFull, 0, 0],
+                [baseX - 26, -r52, 1.00, pFull, 0, 0], [baseX - 26, r52, -1.00, pFull, 0, 0],
+                [baseX - 26, -r52, 0.35, pFull, 0, 0], [baseX - 26, r52, -0.35, pFull, 0, 0],
+                [baseX, -r44, 0.95, pFull, 0, -ms], [baseX, r44, -0.95, pFull, 0, -ms],
+                [baseX, -30, 0.42, pFull, 0, 0],  [baseX, 30, -0.42, pFull, 0, 0],
+                [baseX, -15, 0.42, pFull, 0, 0],  [baseX, 15, -0.42, pFull, 0, 0],
+                [baseX, 0, 0, pFull, 0, 0],       [baseX, 0, 0, pFull, 0, -ms],
+                [baseX - 46, -r52, 0.35, pFull, 0, 0], [baseX - 46, r52, -0.35, pFull, 0, 0],
+                // Power sweet-spot seeds (crucial for 700-1000 power cues)
+                [baseX, -r48, 0.42, p650, 0, 0],  [baseX, r48, -0.42, p650, 0, 0],
+                [baseX, -15, 0.90, p650, 0, ms],  [baseX, 15, -0.90, p650, 0, ms],
+                [baseX, -r52, 0.55, p88, 0, 0],   [baseX, r52, -0.55, p88, 0, 0],
+                [baseX, -32, 0.72, p78, 0, 0],    [baseX, 32, -0.72, p78, 0, 0]
+            ];
+            if (p900 < pFull) {
+                setups.push([baseX, -15, 0.90, p900, 0, ms]);
+                setups.push([baseX, 15, -0.90, p900, 0, ms]);
+                setups.push([baseX, -r48, 0.42, p900, 0, 0]);
+                setups.push([baseX, r48, -0.42, p900, 0, 0]);
+            }
+            for (var s = 0; s < setups.length; s++) {
+                var st = setups[s];
+                var offY = st[2] * r;
+                addBreakAim(list, seen, table, cue, st[0], st[1], tx, ty + offY, st[3], st[4], st[5], true, ms, offY);
+            }
+            return list;
+        }
+
+        // Fixed cue ball (movable === false): test direct aim first, then 1->9 combo & fine offset sweep
+        var cyFixed = cue.position.y;
+        addBreakAim(list, seen, table, cue, baseX, cyFixed, tx, ty, pFull, 0, 0, false, ms, 0);
+        if (one && nine && table.m_cTableProperties && table.m_cTableProperties.pockets) {
+            var pks = table.m_cTableProperties.pockets;
+            for (var pk = 0; pk < pks.length; pk++) {
+                var pdx = pks[pk].x - nine.position.x;
+                var pdy = pks[pk].y - nine.position.y;
+                var pLen = Math.sqrt(pdx * pdx + pdy * pdy);
+                if (pLen < 0.01) { continue; }
+                var g9x = nine.position.x - (pdx / pLen) * (2 * r);
+                var g9y = nine.position.y - (pdy / pLen) * (2 * r);
+                var d1x = g9x - tx;
+                var d1y = g9y - ty;
+                var d1Len = Math.sqrt(d1x * d1x + d1y * d1y);
+                if (d1Len > 0.01 && d1Len < 6 * r) {
+                    var ghost1x = tx - (d1x / d1Len) * (2 * r);
+                    var ghost1y = ty - (d1y / d1Len) * (2 * r);
+                    addBreakAim(list, seen, table, cue, baseX, cyFixed, ghost1x, ghost1y, pFull, 0, 0, false, ms, ghost1y - ty);
+                }
+            }
+        }
+        var fixedOffsets = [0.28, -0.28, 0.52, -0.52, 0.80, -0.80, 1.05, -1.05, 1.30, -1.30];
+        for (var f = 0; f < fixedOffsets.length; f++) {
+            var fOff = fixedOffsets[f] * r;
+            addBreakAim(list, seen, table, cue, baseX, cyFixed, tx, ty + fOff, pFull, 0, 0, false, ms, fOff);
+        }
+        var spinOffsets = [0, 0.45, -0.45, 0.90, -0.90];
+        for (var sf = 0; sf < spinOffsets.length; sf++) {
+            var sOff = spinOffsets[sf] * r;
+            addBreakAim(list, seen, table, cue, baseX, cyFixed, tx, ty + sOff, pFull, 0, ms, false, ms, sOff);
+            addBreakAim(list, seen, table, cue, baseX, cyFixed, tx, ty + sOff, p88, 0, 0, false, ms, sOff);
+            addBreakAim(list, seen, table, cue, baseX, cyFixed, tx, ty + sOff, pFull, 0, -ms, false, ms, sOff);
+        }
+        return list;
     }
 
     function buildBreakCandidates(ctx) {
@@ -382,30 +527,7 @@
         var p500 = Math.max(80, Math.min(maxP, 500));
 
         if (ctx.mode === 'nine') {
-            var one = findBallByNumber(table, cue, 1);
-            var tx = one ? one.position.x : apex.x;
-            var ty = one ? one.position.y : apex.y;
-            var nineSetups = canMove ? [
-                [-15, 0.9 * r, 0, ms, pFull], [15, -0.9 * r, 0, ms, pFull],
-                [-15, -0.3 * r, 0, 0, pFull], [15, 0.3 * r, 0, 0, pFull],
-                [-15, 0.9 * r, 0, 0, p85], [15, -0.9 * r, 0, 0, p85],
-                [-43, -0.6 * r, 0, 0, p500], [43, 0.6 * r, 0, 0, p500],
-                [-29, 0.9 * r, 0, 0, p85], [29, -0.9 * r, 0, 0, p85],
-                [-29, -0.5 * r, 0, ms, pFull], [29, 0.5 * r, 0, ms, pFull],
-                [-maxY + 2 * r, -0.5 * r, 0, 0, p85], [maxY - 2 * r, 0.5 * r, 0, 0, p85],
-                [0, 0, 0, 0, pFull], [0, -0.45 * r, 0, 0, pFull], [0, 0.45 * r, 0, 0, pFull],
-                [0, -0.85 * r, 0, ms, pFull], [0, 0.85 * r, 0, ms, pFull]
-            ] : [
-                [cue.position.y, 0, 0, 0, pFull], [cue.position.y, 0.45 * r, 0, 0, pFull],
-                [cue.position.y, -0.45 * r, 0, 0, pFull], [cue.position.y, 0.9 * r, 0, ms, pFull],
-                [cue.position.y, -0.9 * r, 0, ms, pFull], [cue.position.y, -0.6 * r, 0, 0, p500],
-                [cue.position.y, 0.6 * r, 0, 0, p500], [cue.position.y, 0, 0, ms, p85]
-            ];
-            for (var n = 0; n < nineSetups.length; n++) {
-                var item = nineSetups[n];
-                addBreakAim(list, seen, table, cue, baseX, item[0], tx, ty + item[1], item[4], item[2], item[3], canMove, ms);
-            }
-            return list;
+            return buildNineGoldenSeedCandidates(ctx);
         }
 
         if (ctx.mode === 'lucky') {
@@ -761,8 +883,15 @@
         var spread = ctx.isBreak ? measureBreakSpread(sim, table, cueClone, cueIndex, findRackApex(table, ctx.cue)) : null;
 
         if (!potted.length) {
-            if (ctx.isBreak && (ctx.mode === 'eight' || ctx.mode === 'lucky') &&
-                sr.ballCollisions && sr.ballCollisions.length > 0 && spread && spread.railContacts >= 1) {
+            var firstDry = null;
+            if (sr.ballCollisions && sr.ballCollisions.length) {
+                var fcd = sr.ballCollisions[0];
+                firstDry = (fcd.ballA && (fcd.ballA.ballIndex === cueIndex || fcd.ballA.number === 0)) ? fcd.ballB : fcd.ballA;
+            }
+            var dryLegalNine = ctx.mode === 'nine' && firstDry && firstDry.number === 1 && spread && spread.railContacts >= 4;
+            var dryLegalEight = (ctx.mode === 'eight' || ctx.mode === 'lucky') &&
+                sr.ballCollisions && sr.ballCollisions.length > 0 && spread && spread.railContacts >= 1;
+            if (ctx.isBreak && (dryLegalEight || dryLegalNine)) {
                 var dryScore = (spread.railContacts >= 4 ? 2000 : spread.railContacts * 350) + spread.spreadScore;
                 return {
                     ok: true,
@@ -771,6 +900,7 @@
                     dryScore: dryScore,
                     score: dryScore,
                     potted: [],
+                    goldenNine: false,
                     cueX: cx,
                     cueY: cy,
                     moveCue: cand.moveCue,
@@ -915,9 +1045,507 @@
         return {ctx: ctx, table: table, cueIndex: cueIndex, candidates: candidates};
     }
 
+    function findBallIndexByNumber(table, num) {
+        var balls = (table && table.m_cBalls) || [];
+        for (var i = 0; i < balls.length; i++) {
+            if (balls[i] && balls[i].number === num) { return i; }
+        }
+        return -1;
+    }
+
+    function fastScreenNineCandidate(sim, table, cueIndex, nineIndex, ctx, cand) {
+        var props = table.m_cTableProperties;
+        var pockets = (props && props.pockets) || [];
+        var inPlay = root.LogicalBall ? root.LogicalBall.nSTATE_IN_PLAY : 1;
+        sim.m_cShotResults.clear();
+        sim.setTableData(props.pocketRadius, table.m_cTableShape, pockets);
+        sim.setBalls(table.m_cBalls, null, 0, false);
+        syncClonedBallMasses(sim, table.m_cBalls);
+        sim.resetBalls();
+        if (ctx.view && typeof ctx.view.getBallUpdates === 'function') {
+            for (var tb = 0; tb < sim.m_cBalls.length; tb++) {
+                var sb = sim.m_cBalls[tb];
+                if (sb && sb.state === inPlay) {
+                    sb.position.init(truncate(sb.position.x), truncate(sb.position.y));
+                }
+            }
+        }
+        var cueClone = sim.m_cBalls[cueIndex];
+        var nineClone = nineIndex >= 0 ? sim.m_cBalls[nineIndex] : null;
+        if (!cueClone || !nineClone) {
+            return {ok1: false, g9Candidate: false, anyPotted: false, minD: Infinity, minPk: -1};
+        }
+        var angle = truncate(cand.angle);
+        var power = truncate(cand.power);
+        var ex = truncate(clampSpin(cand.englishX, ctx.maxSpin));
+        var ey = truncate(clampSpin(cand.englishY, ctx.maxSpin));
+        var cx = truncate(cand.cueX);
+        var cy = truncate(cand.cueY);
+        cueClone.position.init(cx, cy);
+        root.Table.calculateShot(cueClone, power, angle, ex, ey);
+
+        var maxSteps = power < 550 ? 440 : 350;
+        var hit1 = false;
+        var nineDropped = false;
+        var minD2 = Infinity;
+        var minPk = -1;
+
+        for (var step = 0; step < maxSteps; step++) {
+            var active = sim.process(DT);
+            var sr = sim.m_cShotResults;
+            if (!hit1 && sr.ballCollisions && sr.ballCollisions.length) {
+                var fc = sr.ballCollisions[0];
+                var first = (fc.ballA && (fc.ballA.ballIndex === cueIndex || fc.ballA.number === 0)) ? fc.ballB : fc.ballA;
+                if (!first || first.number !== 1) {
+                    return {ok1: false, g9Candidate: false, anyPotted: false, minD: Infinity, minPk: -1};
+                }
+                hit1 = true;
+            }
+            if (!cueClone.onTable) {
+                return {ok1: false, g9Candidate: false, anyPotted: false, minD: Infinity, minPk: -1};
+            }
+            if (nineClone.onTable) {
+                for (var p = 0; p < pockets.length; p++) {
+                    var dx = nineClone.position.x - pockets[p].x;
+                    var dy = nineClone.position.y - pockets[p].y;
+                    var d2 = dx * dx + dy * dy;
+                    if (d2 < minD2) {
+                        minD2 = d2;
+                        minPk = p;
+                    }
+                }
+                if (step > 100 && nineClone.velocity.x === 0 && nineClone.velocity.y === 0) {
+                    break;
+                }
+            } else {
+                nineDropped = true;
+                break;
+            }
+            if (!active || !simStillMoving(sim)) { break; }
+        }
+
+        var srEnd = sim.m_cShotResults;
+        var pCols = srEnd.pocketCollisions || [];
+        var scratch = !cueClone.onTable;
+        var anyObjPot = false;
+        var nineInPockets = nineDropped;
+        for (var k = 0; k < pCols.length; k++) {
+            var pb = pCols[k] && pCols[k].ball;
+            if (!pb) { continue; }
+            if (pb.ballIndex === cueIndex || pb.number === 0) {
+                scratch = true;
+                break;
+            }
+            anyObjPot = true;
+            if (pb.number === 9) { nineInPockets = true; }
+        }
+        if (scratch || !hit1) {
+            return {ok1: false, g9Candidate: false, anyPotted: false, minD: Infinity, minPk: -1};
+        }
+        return {
+            ok1: true,
+            g9Candidate: nineInPockets,
+            anyPotted: anyObjPot,
+            minD: isFinite(minD2) ? Math.sqrt(minD2) : Infinity,
+            minPk: minPk
+        };
+    }
+
+    function createNineGoldenSolver(prep, options) {
+        options = options || {};
+        var ctx = prep.ctx;
+        var table = prep.table;
+        var cue = ctx.cue;
+        var cueIndex = prep.cueIndex;
+        var nineIndex = findBallIndexByNumber(table, 9);
+        var one = findBallByNumber(table, cue, 1);
+        var apex = findRackApex(table, cue);
+        var tx = one ? one.position.x : apex.x;
+        var ty = one ? one.position.y : apex.y;
+        var r = (one && one.radius) || apex.r || 3.53;
+        var maxP = ctx.maxPower;
+        var ms = isFinite(ctx.maxSpin) && ctx.maxSpin > 0 ? Math.min(1, ctx.maxSpin) : readMaxSpin();
+        var canMove = ctx.cueMovable;
+        var sim = buildSimulator(table);
+
+        var maxChecks = options.maxChecks || 150;
+        var maxBasins = options.maxBasins || 5;
+        var seeds = prep.candidates || buildNineGoldenSeedCandidates(ctx);
+
+        var seen = {};
+        var checked = 0;
+        var seedIdx = 0;
+        var phase = nineIndex >= 0 ? 'seeds' : 'fallback';
+        var nearList = [];
+        var potCandidates = [];
+        var basins = [];
+        var basinIdx = -1;
+        var curBest = null;
+        var subStage = 0;
+        var subIdx = 0;
+        var goldenResult = null;
+        var bestFallback = null;
+        var bestDry = null;
+        var fallbackQueue = null;
+        var fallbackIdx = 0;
+        var done = false;
+
+        var AIM1 = [-0.22, -0.12, -0.05, 0.05, 0.12, 0.22];
+        var CY_SHIFTS = canMove ? [-6, -3, 3, 6] : [];
+        var PWR_MULS = [0.94, 0.87, 0.80, 1.07];
+        var SPINS = [[0, -ms], [0, 0], [0, ms], [-0.6 * ms, 0], [0.6 * ms, 0]];
+        var AIM2 = [-0.045, -0.02, 0.02, 0.045];
+        var CX_SHIFTS = canMove ? [-12, -6, 6] : [];
+
+        function candKey(c) {
+            return [
+                Math.round(c.cueX * 2),
+                Math.round(c.cueY * 2),
+                Math.round(c.angle * 5000),
+                Math.round(c.power),
+                Math.round(c.englishX * 10),
+                Math.round(c.englishY * 10)
+            ].join('|');
+        }
+
+        function evalOne(cand, updateCurBest) {
+            if (!cand || checked >= maxChecks) { return false; }
+            var key = candKey(cand);
+            if (seen[key]) { return false; }
+            seen[key] = true;
+            checked++;
+            var sc = fastScreenNineCandidate(sim, table, cueIndex, nineIndex, ctx, cand);
+            if (sc.g9Candidate) {
+                var full = evaluateCandidate(sim, table, cueIndex, ctx, cand);
+                if (full && full.goldenNine) {
+                    goldenResult = full;
+                    done = true;
+                    return true;
+                }
+                if (full && full.isDryBreak) {
+                    if (!bestDry || full.dryScore > bestDry.dryScore) { bestDry = full; }
+                } else if (full && (!bestFallback || full.score > bestFallback.score)) {
+                    bestFallback = full;
+                }
+                return true;
+            }
+            if (sc.ok1) {
+                var rec = {cand: cand, minD: sc.minD, minPk: sc.minPk};
+                if (phase === 'seeds' && sc.minD < 65) {
+                    nearList.push(rec);
+                }
+                if (sc.anyPotted && potCandidates.length < 16) {
+                    potCandidates.push(cand);
+                }
+                if (updateCurBest && curBest && sc.minD < curBest.minD) {
+                    curBest = rec;
+                }
+            }
+            return true;
+        }
+
+        function prepareBasins() {
+            nearList.sort(function (a, b) { return a.minD - b.minD; });
+            basins = [];
+            for (var i = 0; i < nearList.length && basins.length < maxBasins; i++) {
+                var item = nearList[i];
+                var dup = false;
+                for (var j = 0; j < basins.length; j++) {
+                    var b = basins[j];
+                    if (Math.abs(b.cand.cueY - item.cand.cueY) < 8 &&
+                        Math.abs((b.cand.aimOffsetY || 0) - (item.cand.aimOffsetY || 0)) < 0.25 * r &&
+                        b.minPk === item.minPk) {
+                        dup = true;
+                        break;
+                    }
+                }
+                if (!dup) { basins.push(item); }
+            }
+            basinIdx = 0;
+            curBest = basins.length ? basins[0] : null;
+            subStage = 0;
+            subIdx = 0;
+            phase = curBest ? 'refine' : 'fallback';
+        }
+
+        function nextRefineCandidate() {
+            while (curBest) {
+                var base = curBest.cand;
+                var baseAimY = isFinite(base.aimOffsetY) ? base.aimOffsetY : 0;
+                if (subStage === 0) {
+                    if (subIdx < AIM1.length) {
+                        var off1 = baseAimY + AIM1[subIdx++] * r;
+                        return makeBreakAimCandidate(table, cue, base.cueX, base.cueY, tx, ty + off1,
+                            base.power, base.englishX, base.englishY, canMove, ms, off1);
+                    }
+                    subStage = 1;
+                    subIdx = 0;
+                }
+                if (subStage === 1) {
+                    if (subIdx < CY_SHIFTS.length) {
+                        var ny = base.cueY + CY_SHIFTS[subIdx++];
+                        return makeBreakAimCandidate(table, cue, base.cueX, ny, tx, ty + baseAimY,
+                            base.power, base.englishX, base.englishY, canMove, ms, baseAimY);
+                    }
+                    subStage = 2;
+                    subIdx = 0;
+                }
+                if (subStage === 2) {
+                    if (subIdx < PWR_MULS.length) {
+                        var mul = PWR_MULS[subIdx++];
+                        var np = Math.max(80, Math.min(maxP, Math.round(base.power * mul)));
+                        if (Math.abs(np - base.power) < 4) { continue; }
+                        return makeBreakAimCandidate(table, cue, base.cueX, base.cueY, tx, ty + baseAimY,
+                            np, base.englishX, base.englishY, canMove, ms, baseAimY);
+                    }
+                    subStage = 3;
+                    subIdx = 0;
+                }
+                if (subStage === 3) {
+                    if (subIdx < SPINS.length) {
+                        var sp = SPINS[subIdx++];
+                        if (Math.abs(sp[0] - base.englishX) < 0.05 && Math.abs(sp[1] - base.englishY) < 0.05) {
+                            continue;
+                        }
+                        return makeBreakAimCandidate(table, cue, base.cueX, base.cueY, tx, ty + baseAimY,
+                            base.power, sp[0], sp[1], canMove, ms, baseAimY);
+                    }
+                    subStage = 4;
+                    subIdx = 0;
+                }
+                if (subStage === 4) {
+                    if (subIdx < AIM2.length) {
+                        var off2 = baseAimY + AIM2[subIdx++] * r;
+                        return makeBreakAimCandidate(table, cue, base.cueX, base.cueY, tx, ty + off2,
+                            base.power, base.englishX, base.englishY, canMove, ms, off2);
+                    }
+                    subStage = 5;
+                    subIdx = 0;
+                }
+                if (subStage === 5) {
+                    if (curBest.minD < 22 && subIdx < CX_SHIFTS.length) {
+                        var nx = base.cueX + CX_SHIFTS[subIdx++];
+                        return makeBreakAimCandidate(table, cue, nx, base.cueY, tx, ty + baseAimY,
+                            base.power, base.englishX, base.englishY, canMove, ms, baseAimY);
+                    }
+                    basinIdx++;
+                    curBest = basinIdx < basins.length ? basins[basinIdx] : null;
+                    subStage = 0;
+                    subIdx = 0;
+                }
+            }
+            phase = 'fallback';
+            return null;
+        }
+
+        function ensureFallbackQueue() {
+            if (fallbackQueue !== null) { return; }
+            fallbackQueue = [];
+            var i;
+            for (i = 0; i < potCandidates.length && fallbackQueue.length < 4; i++) {
+                fallbackQueue.push(potCandidates[i]);
+            }
+            for (i = 0; i < nearList.length && fallbackQueue.length < 6; i++) {
+                fallbackQueue.push(nearList[i].cand);
+            }
+            if (!fallbackQueue.length) {
+                for (i = 0; i < seeds.length && fallbackQueue.length < 6; i++) {
+                    fallbackQueue.push(seeds[i]);
+                }
+            }
+        }
+
+        function runFallback() {
+            ensureFallbackQueue();
+            while (fallbackIdx < fallbackQueue.length) {
+                var c = fallbackQueue[fallbackIdx++];
+                var full = evaluateCandidate(sim, table, cueIndex, ctx, c);
+                if (full && full.goldenNine) {
+                    goldenResult = full;
+                    done = true;
+                    return;
+                }
+                if (full && full.isDryBreak) {
+                    if (!bestDry || full.dryScore > bestDry.dryScore) { bestDry = full; }
+                } else if (full && (!bestFallback || full.score > bestFallback.score)) {
+                    bestFallback = full;
+                }
+            }
+            done = true;
+        }
+
+        function stepBatch(batchLimit, forceFallback) {
+            if (done) { return true; }
+            if (forceFallback) {
+                phase = 'fallback';
+            }
+            var ran = 0;
+            while (!done && ran < batchLimit) {
+                if (phase === 'seeds') {
+                    if (seedIdx >= seeds.length || checked >= maxChecks) {
+                        if (checked >= maxChecks) {
+                            phase = 'fallback';
+                        } else {
+                            prepareBasins();
+                        }
+                        continue;
+                    }
+                    if (evalOne(seeds[seedIdx++], false)) { ran++; }
+                } else if (phase === 'refine') {
+                    if (checked >= maxChecks) {
+                        phase = 'fallback';
+                        continue;
+                    }
+                    var cand = nextRefineCandidate();
+                    if (!cand) { continue; }
+                    if (evalOne(cand, true)) { ran++; }
+                } else {
+                    runFallback();
+                    break;
+                }
+            }
+            return done;
+        }
+
+        function buildResult() {
+            var totalEst = Math.max(checked, Math.min(maxChecks, seeds.length + maxBasins * 20));
+            if (goldenResult) {
+                goldenResult.checked = checked;
+                goldenResult.total = totalEst;
+                return goldenResult;
+            }
+            if (bestFallback) {
+                bestFallback.checked = checked;
+                bestFallback.total = totalEst;
+                return bestFallback;
+            }
+            if (bestDry) {
+                bestDry.checked = checked;
+                bestDry.total = totalEst;
+            }
+            return {
+                ok: false,
+                error: '当前球形未找到零洗袋必下球',
+                checked: checked,
+                total: totalEst,
+                ctx: ctx,
+                bestSpread: bestDry
+            };
+        }
+
+        return {
+            stepBatch: stepBatch,
+            buildResult: buildResult,
+            isDone: function () { return done; },
+            getChecked: function () { return checked; },
+            getEstimatedTotal: function () {
+                return Math.max(checked, Math.min(maxChecks, seeds.length + maxBasins * 20));
+            },
+            getBest: function () { return goldenResult || bestFallback || bestDry; }
+        };
+    }
+
+    function prepareNineGoldenSolve(guide) {
+        var prep = prepareSolve(guide);
+        if (prep.error) { return prep; }
+        if (prep.ctx.mode !== 'nine' || !prep.ctx.isBreak) {
+            return {error: '当前非九球开球回合'};
+        }
+        if (!findBallByNumber(prep.table, prep.ctx.cue, 1) || !findBallByNumber(prep.table, prep.ctx.cue, 9)) {
+            return {error: '未检测到1号或9号球'};
+        }
+        return prep;
+    }
+
+    function solveNineGoldenBreakSync(guide, options) {
+        var prep = prepareNineGoldenSolve(guide);
+        if (prep.error) { return {ok: false, error: prep.error, checked: 0, total: 0}; }
+        var runner = createNineGoldenSolver(prep, options || {maxChecks: 150, maxBasins: 5});
+        while (!runner.isDone()) {
+            runner.stepBatch(16, false);
+        }
+        return runner.buildResult();
+    }
+
+    function solveNineGoldenBreakAsync(guide, callbacks, options) {
+        callbacks = callbacks || {};
+        var prep = prepareNineGoldenSolve(guide);
+        if (prep.error) {
+            if (typeof callbacks.onDone === 'function') {
+                callbacks.onDone({ok: false, error: prep.error, checked: 0, total: 0});
+            }
+            return {cancel: function () {}};
+        }
+        options = options || {maxChecks: 150, maxBasins: 5};
+        var runner = createNineGoldenSolver(prep, options);
+        var cancelled = false;
+        var timer = null;
+        var batchSize = 2;
+        var startedAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+        var turnClock = readTurnClock(prep.ctx.view);
+        var maxSolveMs = options.maxSolveMs || 6500;
+        if (turnClock !== null) {
+            maxSolveMs = Math.max(1800, Math.min(maxSolveMs, turnClock.remainMs - 7000));
+        }
+
+        function finish(finalResult) {
+            var endAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+            var elapsedSolve = Math.max(0, endAt - startedAt);
+            if (finalResult && finalResult.ok) {
+                finalResult.solveMs = elapsedSolve;
+            }
+            if (finalResult && finalResult.bestSpread && finalResult.bestSpread.ok) {
+                finalResult.bestSpread.solveMs = elapsedSolve;
+            }
+            if (typeof callbacks.onDone === 'function') {
+                callbacks.onDone(finalResult);
+            }
+        }
+
+        function step() {
+            if (cancelled) { return; }
+            timer = null;
+            try {
+                var now = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+                var timeUp = (now - startedAt) >= maxSolveMs;
+                var finished = runner.stepBatch(batchSize, timeUp);
+                if (typeof callbacks.onProgress === 'function') {
+                    callbacks.onProgress(runner.getChecked(), runner.getEstimatedTotal(), runner.getBest());
+                }
+                if (finished) {
+                    finish(runner.buildResult());
+                    return;
+                }
+                timer = root.setTimeout(step, 0);
+            } catch (err) {
+                finish({ok: false, error: String(err)});
+            }
+        }
+
+        timer = root.setTimeout(step, 0);
+        return {
+            cancel: function () {
+                cancelled = true;
+                if (timer !== null) {
+                    root.clearTimeout(timer);
+                    timer = null;
+                }
+            }
+        };
+    }
+
     function solveSync(guide) {
         var prep = prepareSolve(guide);
         if (prep.error) { return {ok: false, error: prep.error, checked: 0, total: 0}; }
+        if (prep.ctx.mode === 'nine' && prep.ctx.isBreak &&
+            findBallByNumber(prep.table, prep.ctx.cue, 1) &&
+            findBallByNumber(prep.table, prep.ctx.cue, 9)) {
+            var nineRunner = createNineGoldenSolver(prep, {maxChecks: 100, maxBasins: 3});
+            while (!nineRunner.isDone()) {
+                nineRunner.stepBatch(16, false);
+            }
+            return nineRunner.buildResult();
+        }
         var sim = buildSimulator(prep.table);
         var best = null;
         var bestDry = null;
@@ -962,6 +1590,11 @@
             }
             return {cancel: function () {}};
         }
+        if (prep.ctx.mode === 'nine' && prep.ctx.isBreak &&
+            findBallByNumber(prep.table, prep.ctx.cue, 1) &&
+            findBallByNumber(prep.table, prep.ctx.cue, 9)) {
+            return solveNineGoldenBreakAsync(guide, callbacks, {maxChecks: 100, maxBasins: 3, maxSolveMs: 5000});
+        }
         var sim = buildSimulator(prep.table);
         var index = 0;
         var best = null;
@@ -969,8 +1602,17 @@
         var cancelled = false;
         var timer = null;
         var batchSize = 4;
+        var startedAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
 
         function finish(finalResult) {
+            var endAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+            var elapsedSolve = Math.max(0, endAt - startedAt);
+            if (finalResult && finalResult.ok) {
+                finalResult.solveMs = elapsedSolve;
+            }
+            if (finalResult && finalResult.bestSpread && finalResult.bestSpread.ok) {
+                finalResult.bestSpread.solveMs = elapsedSolve;
+            }
             if (typeof callbacks.onDone === 'function') {
                 callbacks.onDone(finalResult);
             }
@@ -1099,6 +1741,27 @@
             return false;
         }
         return ctx.mode === 'eight' || ctx.mode === 'lucky' || ctx.mode === 'nine' || ctx.mode === 'bounty';
+    }
+
+    function isReadyForAutoNineBreak9(guide) {
+        if (!isReadyForAutoBreak(guide)) { return false; }
+        var ctx = detectContext(guide);
+        if (ctx.mode !== 'nine') { return false; }
+        var view = ctx.view;
+        if (view && view._isAddGame === false) { return false; }
+        if (view && Array.isArray(view._chairUsers) && view._chairUsers.length > 0) {
+            var chair = Number(view._curChairId);
+            var userId = root.MainUser && root.MainUser.instance ? root.MainUser.instance.id : null;
+            if (isFinite(chair) && chair > 0 && view._chairUsers[chair] &&
+                userId !== undefined && userId !== null &&
+                String(view._chairUsers[chair].id) !== String(userId)) {
+                return false;
+            }
+        }
+        if (ctx.rules && ctx.rules.playerInTurn && isClass(ctx.rules.playerInTurn, 'RemotePoolPlayer')) {
+            return false;
+        }
+        return !!(findBallByNumber(ctx.table, ctx.cue, 1) && findBallByNumber(ctx.table, ctx.cue, 9));
     }
 
     function isReadyForAutoLag(guide) {
@@ -1328,7 +1991,8 @@
         if (!guide || !rec || !rec.ok) {
             return {ok: false, reason: '没有可执行的击球方案'};
         }
-        if (!isOwnTurn(guide) || isTableStateBlocked()) {
+        var ctxPre = detectContext(guide);
+        if (!isOwnTurn(guide) || (ctxPre.mode !== 'luckshoot' && isTableStateBlocked())) {
             return {ok: false, reason: '非本人回合，已阻止击球'};
         }
         var table = guide.m_cTable;
@@ -1441,11 +2105,257 @@
         return diff;
     }
 
+    function normalizeAngle(a) {
+        while (a > Math.PI) { a -= 2 * Math.PI; }
+        while (a <= -Math.PI) { a += 2 * Math.PI; }
+        return a;
+    }
+
+    function randRange(min, max) {
+        return min + Math.random() * (max - min);
+    }
+
+    function findFirstTargetBallOnRay(table, cue, originX, originY, targetAngle) {
+        var balls = table && table.m_cBalls;
+        if (!balls || !balls.length) { return null; }
+        var inPlay = (root.LogicalBall && root.LogicalBall.nSTATE_IN_PLAY !== undefined) ?
+            root.LogicalBall.nSTATE_IN_PLAY : 1;
+        var cueR = (cue && cue.radius) ? Number(cue.radius) : 3.52758375;
+        var ux = Math.cos(targetAngle);
+        var uy = Math.sin(targetAngle);
+        var bestBall = null;
+        var bestDist = Infinity;
+
+        for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (!b || b === cue || b.number === 0 || (cue && b.ballIndex === cue.ballIndex)) {
+                continue;
+            }
+            if (b.state !== undefined && b.state !== inPlay) { continue; }
+            if (!b.position) { continue; }
+            var dx = Number(b.position.x) - originX;
+            var dy = Number(b.position.y) - originY;
+            var proj = dx * ux + dy * uy;
+            if (proj <= 0.1) { continue; }
+            var perp2 = dx * dx + dy * dy - proj * proj;
+            var bR = b.radius ? Number(b.radius) : cueR;
+            var hitR = cueR + bR + 0.35;
+            if (perp2 <= hitR * hitR) {
+                var tHit = proj - Math.sqrt(Math.max(0, hitR * hitR - perp2));
+                if (tHit >= -hitR && tHit < bestDist) {
+                    bestDist = tHit;
+                    bestBall = b;
+                }
+            }
+        }
+        return bestBall;
+    }
+
+    function computeRoughAimAngle(startAngle, targetAngle, originX, originY, table, cue) {
+        var deltaStart = shortestAngleDelta(startAngle, targetAngle);
+        var TAP_THRESHOLD = 0.14;
+        if (Math.abs(deltaStart) < TAP_THRESHOLD) {
+            return null;
+        }
+        var hitBall = findFirstTargetBallOnRay(table, cue, originX, originY, targetAngle);
+        var roughOffset;
+        if (hitBall) {
+            var ballAngle = Math.atan2(Number(hitBall.position.y) - originY, Number(hitBall.position.x) - originX);
+            var offsetFromTarget = shortestAngleDelta(targetAngle, ballAngle);
+            roughOffset = offsetFromTarget + randRange(-0.045, 0.045);
+            if (Math.abs(roughOffset) < 0.032) {
+                var dir = Math.abs(offsetFromTarget) > 1e-4 ?
+                    (offsetFromTarget >= 0 ? 1 : -1) :
+                    (deltaStart >= 0 ? -1 : 1);
+                roughOffset = dir * randRange(0.035, 0.075);
+            }
+            if (Math.abs(roughOffset) > 0.36) {
+                roughOffset = (roughOffset >= 0 ? 1 : -1) * randRange(0.24, 0.36);
+            }
+        } else {
+            var kickDir = Math.random() < 0.65 ?
+                (deltaStart >= 0 ? -1 : 1) :
+                (deltaStart >= 0 ? 1 : -1);
+            roughOffset = kickDir * randRange(0.045, 0.115);
+        }
+
+        var roughAngle = truncate(normalizeAngle(targetAngle + roughOffset));
+        var remaining = Math.abs(shortestAngleDelta(roughAngle, targetAngle));
+        if (remaining >= Math.abs(deltaStart) * 0.72) {
+            var sign = roughOffset >= 0 ? 1 : -1;
+            var shrunk = Math.min(Math.abs(deltaStart) * 0.45, randRange(0.04, 0.09));
+            roughAngle = truncate(normalizeAngle(targetAngle + sign * shrunk));
+        }
+        return roughAngle;
+    }
+
+    function buildFineTunePlan(fromAngle, targetAngle, fast) {
+        var fineDelta = shortestAngleDelta(fromAngle, targetAngle);
+        if (Math.abs(fineDelta) < 1e-4) {
+            return [{angle: targetAngle, delayMs: fast ? 28 : 48}];
+        }
+        var plan = [];
+        var doOvershoot = !fast && Math.abs(fineDelta) >= 0.035 && Math.random() < 0.48;
+        if (doOvershoot) {
+            var overMag = Math.min(0.024, Math.max(0.008, Math.abs(fineDelta) * randRange(0.10, 0.20)));
+            var overAng = truncate(normalizeAngle(targetAngle + (fineDelta >= 0 ? 1 : -1) * overMag));
+            var approachDelta = shortestAngleDelta(fromAngle, overAng);
+            var approachSteps = Math.max(5, Math.min(9, Math.round(5 + Math.abs(fineDelta) * 14)));
+            for (var i = 1; i <= approachSteps; i++) {
+                var t = i / approachSteps;
+                var eased = 1 - Math.pow(1 - t, 2.2);
+                var ang = i >= approachSteps ?
+                    overAng :
+                    truncate(normalizeAngle(fromAngle + approachDelta * eased));
+                plan.push({
+                    angle: ang,
+                    delayMs: Math.round(randRange(54, 88) + t * 20)
+                });
+            }
+            if (approachSteps >= 6 && Math.random() < 0.55) {
+                var midIdx = Math.floor(approachSteps / 2);
+                plan[midIdx].delayMs += Math.round(randRange(150, 270));
+            }
+            var corrDelta = shortestAngleDelta(overAng, targetAngle);
+            var corrSteps = Math.random() < 0.5 ? 2 : 3;
+            for (var c = 1; c <= corrSteps; c++) {
+                var ct = c / corrSteps;
+                var cAng = c >= corrSteps ?
+                    targetAngle :
+                    truncate(normalizeAngle(overAng + corrDelta * ct));
+                plan.push({
+                    angle: cAng,
+                    delayMs: c === 1 ? Math.round(randRange(140, 240)) : Math.round(randRange(62, 96))
+                });
+            }
+            return plan;
+        }
+
+        var steps = fast ?
+            Math.max(4, Math.min(6, Math.round(4 + Math.abs(fineDelta) * 8))) :
+            Math.max(7, Math.min(11, Math.round(7 + Math.abs(fineDelta) * 14)));
+        for (var j = 1; j <= steps; j++) {
+            var jt = j / steps;
+            var jEased = 1 - Math.pow(1 - jt, 2.4);
+            var jAng = j >= steps ?
+                targetAngle :
+                truncate(normalizeAngle(fromAngle + fineDelta * jEased));
+            plan.push({
+                angle: jAng,
+                delayMs: fast ?
+                    Math.round(randRange(28, 42) + jt * 10) :
+                    Math.round(randRange(54, 88) + jt * 24)
+            });
+        }
+        if (!fast && steps >= 6 && Math.random() < 0.55) {
+            var dMid = Math.floor(steps / 2);
+            plan[dMid].delayMs += Math.round(randRange(150, 270));
+        }
+        return plan;
+    }
+
+    function buildPowerPullPlan(finalPower, maxPower, fast, isTuiQiu) {
+        var plan = [];
+        var powerRatio = maxPower > 0 ? (finalPower / maxPower) : 0.5;
+        if (fast) {
+            var fSteps = Math.max(6, Math.min(8, Math.round(6 + powerRatio * 2)));
+            for (var i = 1; i <= fSteps; i++) {
+                var t = i / fSteps;
+                var eased = 1 - Math.pow(1 - t, 1.85);
+                var p = i >= fSteps ? finalPower : truncate(Math.max(18, finalPower * (0.10 + 0.90 * eased)));
+                plan.push({
+                    power: p,
+                    delayMs: Math.round(randRange(38, 56) + t * 14)
+                });
+            }
+            return plan;
+        }
+
+        var canAdjust = !isTuiQiu && finalPower >= 45 && powerRatio < 0.88;
+        var roll = Math.random();
+        if (canAdjust && roll < 0.35) {
+            var overPower = truncate(Math.min(maxPower, finalPower * randRange(1.06, 1.14)));
+            if (overPower > finalPower + 4) {
+                var upSteps = Math.round(randRange(10, 13));
+                for (var u = 1; u <= upSteps; u++) {
+                    var ut = u / upSteps;
+                    var uEased = 1 - Math.pow(1 - ut, 1.8);
+                    var upP = u >= upSteps ? overPower : truncate(Math.max(18, overPower * (0.08 + 0.92 * uEased)));
+                    plan.push({
+                        power: upP,
+                        delayMs: Math.round(randRange(62, 96) + ut * 22)
+                    });
+                }
+                var backSteps = Math.random() < 0.5 ? 3 : 4;
+                for (var b = 1; b <= backSteps; b++) {
+                    var bt = b / backSteps;
+                    var bp = b >= backSteps ?
+                        finalPower :
+                        truncate(Math.max(18, overPower + (finalPower - overPower) * bt));
+                    plan.push({
+                        power: bp,
+                        delayMs: b === 1 ? Math.round(randRange(180, 300)) : Math.round(randRange(75, 115))
+                    });
+                }
+                return plan;
+            }
+        }
+
+        if (roll < 0.75) {
+            var bSteps = Math.round(randRange(12, 16));
+            var pauseAt = Math.max(5, Math.min(bSteps - 3, Math.round(bSteps * randRange(0.55, 0.75))));
+            for (var k = 1; k <= bSteps; k++) {
+                var kt = k / bSteps;
+                var kEased = 1 - Math.pow(1 - kt, 1.9);
+                var kp = k >= bSteps ? finalPower : truncate(Math.max(18, finalPower * (0.08 + 0.92 * kEased)));
+                var kd = Math.round(randRange(64, 102) + kt * 26) +
+                    (k === pauseAt + 1 ? Math.round(randRange(160, 290)) : 0);
+                plan.push({power: kp, delayMs: kd});
+            }
+            return plan;
+        }
+
+        var cSteps = Math.round(randRange(12, 15));
+        for (var m = 1; m <= cSteps; m++) {
+            var mt = m / cSteps;
+            var mEased = 1 - Math.pow(1 - mt, 2.05);
+            var mp = m >= cSteps ? finalPower : truncate(Math.max(18, finalPower * (0.08 + 0.92 * mEased)));
+            plan.push({
+                power: mp,
+                delayMs: Math.round(randRange(68, 108) + mt * 34)
+            });
+        }
+        return plan;
+    }
+
     function pushAimEvent(view, ev) {
         if (view && view.m_cAimEventQueue && !view.m_cAimEventQueue.lock &&
             typeof view.m_cAimEventQueue.push === 'function') {
             try { view.m_cAimEventQueue.push(ev); } catch (ignored) {}
         }
+    }
+
+    function readTurnClock(view) {
+        if (!view) { return null; }
+        var turnId = (view.constructor && typeof view.constructor.TIMER_ID_TURN === 'number') ?
+            view.constructor.TIMER_ID_TURN : 1;
+        var t = null;
+        if (typeof view.getTimer === 'function') {
+            try { t = view.getTimer(turnId); } catch (ignored) {}
+        }
+        if (!t && view._timerDic) {
+            t = view._timerDic[turnId];
+        }
+        if (!t) { return null; }
+        var total = Number(t.totalTime);
+        var remain = Number(t.remainTime);
+        if (!isFinite(total) || total <= 0 || !isFinite(remain)) { return null; }
+        var run = Number(t.runTime);
+        return {
+            totalMs: total,
+            remainMs: Math.max(0, remain),
+            runMs: isFinite(run) ? Math.max(0, run) : Math.max(0, total - Math.max(0, remain))
+        };
     }
 
     function executeShotAsync(guide, rec, callbacks) {
@@ -1470,7 +2380,8 @@
             done({ok: false, reason: '没有可执行的击球方案'});
             return {cancel: function () {}};
         }
-        if (!isOwnTurn(guide) || isTableStateBlocked()) {
+        var ctxAsyncPre = detectContext(guide);
+        if (!isOwnTurn(guide) || (ctxAsyncPre.mode !== 'luckshoot' && isTableStateBlocked())) {
             done({ok: false, reason: '非本人回合，已阻止击球'});
             return {cancel: function () {}};
         }
@@ -1528,53 +2439,95 @@
             }
         }
 
-        var fast = !!(rec && rec.fastClock);
-        var aimSteps = fast ? 5 : 8;
-        var aimStepMs = fast ? 30 : 48;
-        var pullDelayMs = fast ? 110 : 240;
-        var pullSteps = fast ? 5 : 9;
-        var pullStepMs = fast ? 32 : 52;
-        var fireDelayMs = fast ? 100 : 200;
-        var moveStepMs = fast ? 32 : 55;
-        var movePostMs = fast ? 90 : 180;
-        var initDelayMs = fast ? 150 : 320;
+        var turnClock = readTurnClock(view);
+        var fast;
+        var paceScale;
+        if (turnClock !== null) {
+            var execBudgetMs = Math.max(1000, turnClock.remainMs - 2000);
+            paceScale = execBudgetMs >= 5600 ? 1 : Math.max(0.38, Math.min(1, execBudgetMs / 5600));
+            fast = paceScale < 0.52;
+        } else {
+            fast = !!(rec && rec.fastClock);
+            paceScale = 1;
+        }
+        var speedFactor = getShotSpeedFactor();
+        var speedTimeScale = 1 / speedFactor;
+        function scaleMs(ms, minMs) {
+            var combined = paceScale * speedTimeScale;
+            if (combined >= 0.999) { return ms; }
+            var baseMin = minMs !== undefined ? minMs : 24;
+            var effMin = speedFactor > 1.0001 ? Math.max(12, Math.round(baseMin * speedTimeScale)) : baseMin;
+            return Math.max(effMin, Math.round(ms * combined));
+        }
+        function scaleFastMs(ms, minMs) {
+            if (speedFactor <= 1.0001) { return ms; }
+            var floor = minMs !== undefined ? minMs : 16;
+            return Math.max(floor, Math.round(ms * speedTimeScale));
+        }
+        var fireDelayMs = fast ?
+            scaleFastMs(Math.round(randRange(110, 160)), 60) :
+            scaleMs(Math.round(randRange(280, 480)), 110);
+        var moveStepMs = fast ?
+            scaleFastMs(32, 16) :
+            scaleMs(Math.round(randRange(52, 72)), 28);
+        var movePostMs = fast ?
+            scaleFastMs(Math.round(randRange(100, 150)), 50) :
+            scaleMs(Math.round(randRange(280, 440)), 100);
+        var baseInitMs = fast ?
+            scaleFastMs(Math.round(randRange(140, 210)), 70) :
+            scaleMs(Math.round(randRange(400, 720)), 140);
+        var extraThinkMs = 0;
+        if (!fast && !isTuiQiuActive(guide, rules, table) &&
+            rec && typeof rec.solveMs === 'number' && isFinite(rec.solveMs) && rec.solveMs >= 0) {
+            var targetObserveMs = Math.round(randRange(1400, 2400) * speedTimeScale);
+            extraThinkMs = Math.max(0, targetObserveMs - rec.solveMs);
+            if (turnClock !== null) {
+                extraThinkMs = Math.min(extraThinkMs, Math.max(0, turnClock.remainMs - 7000));
+            }
+            if (paceScale < 0.999) {
+                extraThinkMs = Math.max(0, Math.round(extraThinkMs * paceScale));
+            }
+        }
+        var initDelayMs = baseInitMs + extraThinkMs;
 
-        function startPullBack() {
-            var steps = pullSteps;
+        function startPullBack(initialDelayMs, isTuiQiu) {
+            var plan = buildPowerPullPlan(finalPower, maxPower, fast, isTuiQiu);
             var idx = 0;
             function nextPull() {
                 if (!isOwnTurn(guide)) {
                     done({ok: false, reason: '非本人回合，已阻止击球'});
                     return;
                 }
-                idx++;
-                var t = idx / steps;
-                var eased = 1 - Math.pow(1 - t, 2);
-                var p = truncate(Math.max(18, finalPower * (0.12 + 0.88 * eased)));
-                if (idx >= steps) { p = finalPower; }
-                setVisualPower(p);
-                if (idx < steps) {
-                    schedule(pullStepMs, nextPull);
+                var step = plan[idx++];
+                setVisualPower(step.power);
+                if (idx < plan.length) {
+                    schedule(scaleMs(plan[idx].delayMs, 28), nextPull);
                 } else {
                     schedule(fireDelayMs, function () {
+                        if (!isOwnTurn(guide)) {
+                            done({ok: false, reason: '非本人回合，已阻止击球'});
+                            return;
+                        }
                         done(executeShot(guide, rec));
                     });
                 }
             }
-            schedule(pullDelayMs, nextPull);
+            schedule(initialDelayMs, nextPull);
         }
 
-        function startAimSweep() {
-            var tuiQiu = isTuiQiuActive(guide, rules, table);
-            var startAngle = Number(visualCue.logicalRotation);
-            if (!isFinite(startAngle)) { startAngle = Number(guide.aimAngle) || 0; }
-            var delta = shortestAngleDelta(startAngle, targetAngle);
-            if (tuiQiu || Math.abs(delta) < 1e-4) {
-                visualCue.logicalRotation = targetAngle;
-                guide.aimAngle = targetAngle;
-                if (typeof guide.updateGuide === 'function') {
-                    try { guide.updateGuide(); } catch (ignored) {}
-                }
+        function applyAimAngle(ang, emitEvent) {
+            visualCue.logicalRotation = ang;
+            guide.aimAngle = ang;
+            if (typeof guide.updateGuide === 'function') {
+                try { guide.updateGuide(); } catch (ignored) {}
+            }
+            if (emitEvent && typeof root.CueRotatedAimEvent === 'function' && root.egret) {
+                pushAimEvent(view, new root.CueRotatedAimEvent(ang, root.egret.getTimer()));
+            }
+        }
+
+        function finishAimAndPullBack(emitEnglishEvent, isTuiQiu) {
+            function applySpinAndGuide() {
                 if (control) {
                     try {
                         control.englishX = ex;
@@ -1587,55 +2540,108 @@
                         view._crossView.englishY = ey;
                     } catch (ignored) {}
                 }
+                if (emitEnglishEvent && (ex !== 0 || ey !== 0) &&
+                    typeof root.EnglishChangedAimEvent === 'function' && root.egret) {
+                    pushAimEvent(view, new root.EnglishChangedAimEvent(ex, ey, root.egret.getTimer()));
+                }
+                if (typeof guide.updateGuide === 'function') {
+                    try { guide.updateGuide(); } catch (ignored) {}
+                }
                 renderRecommendation(guide, rec);
-                startPullBack();
-                return;
             }
-            var steps = aimSteps;
+
+            if (!isTuiQiu && (ex !== 0 || ey !== 0)) {
+                var spinDelayMs = fast ?
+                    scaleFastMs(Math.round(randRange(100, 150)), 50) :
+                    scaleMs(Math.round(randRange(300, 500)), 100);
+                schedule(spinDelayMs, function () {
+                    if (!isOwnTurn(guide)) {
+                        done({ok: false, reason: '非本人回合，已阻止击球'});
+                        return;
+                    }
+                    applySpinAndGuide();
+                    startPullBack(
+                        fast ? scaleFastMs(Math.round(randRange(140, 210)), 70) : scaleMs(Math.round(randRange(420, 700)), 140),
+                        isTuiQiu
+                    );
+                });
+            } else {
+                applySpinAndGuide();
+                var prePullMs = isTuiQiu ?
+                    (fast ? scaleFastMs(Math.round(randRange(140, 200)), 70) : scaleMs(Math.round(randRange(340, 520)), 140)) :
+                    (fast ? scaleFastMs(Math.round(randRange(160, 240)), 80) : scaleMs(Math.round(randRange(520, 860)), 160));
+                startPullBack(prePullMs, isTuiQiu);
+            }
+        }
+
+        function runFineTune(fromAngle, isTuiQiu) {
+            var plan = buildFineTunePlan(fromAngle, targetAngle, fast);
             var idx = 0;
-            function nextAim() {
+            var elapsedSinceEvent = 0;
+
+            function nextFine() {
                 if (!isOwnTurn(guide)) {
                     done({ok: false, reason: '非本人回合，已阻止击球'});
                     return;
                 }
-                idx++;
-                var t = idx / steps;
-                var eased = 1 - Math.pow(1 - t, 3);
-                var ang = idx >= steps ? targetAngle : truncate(startAngle + delta * eased);
-                visualCue.logicalRotation = ang;
-                guide.aimAngle = ang;
-                if (typeof guide.updateGuide === 'function') {
-                    try { guide.updateGuide(); } catch (ignored) {}
-                }
-                if ((idx === Math.ceil(steps / 2) || idx === steps) && typeof root.CueRotatedAimEvent === 'function' && root.egret) {
-                    pushAimEvent(view, new root.CueRotatedAimEvent(ang, root.egret.getTimer()));
-                }
-                if (idx < steps) {
-                    schedule(aimStepMs, nextAim);
+                var step = plan[idx++];
+                var stepWait = scaleMs(step.delayMs, 24);
+                elapsedSinceEvent += stepWait;
+                var isLast = idx >= plan.length;
+                var shouldEmit = isLast || elapsedSinceEvent >= 115;
+                if (shouldEmit) { elapsedSinceEvent = 0; }
+                applyAimAngle(step.angle, shouldEmit);
+                if (!isLast) {
+                    schedule(scaleMs(plan[idx].delayMs, 24), nextFine);
                 } else {
-                    if (control) {
-                        try {
-                            control.englishX = ex;
-                            control.englishY = ey;
-                        } catch (ignored) {}
-                    }
-                    if (view && view._crossView && view._crossView !== control) {
-                        try {
-                            view._crossView.englishX = ex;
-                            view._crossView.englishY = ey;
-                        } catch (ignored) {}
-                    }
-                    if ((ex !== 0 || ey !== 0) && typeof root.EnglishChangedAimEvent === 'function' && root.egret) {
-                        pushAimEvent(view, new root.EnglishChangedAimEvent(ex, ey, root.egret.getTimer()));
-                    }
-                    if (typeof guide.updateGuide === 'function') {
-                        try { guide.updateGuide(); } catch (ignored) {}
-                    }
-                    renderRecommendation(guide, rec);
-                    startPullBack();
+                    finishAimAndPullBack(true, isTuiQiu);
                 }
             }
-            schedule(aimStepMs, nextAim);
+
+            schedule(scaleMs(plan[0].delayMs, 24), nextFine);
+        }
+
+        function startAimSweep() {
+            var tuiQiu = isTuiQiuActive(guide, rules, table);
+            var startAngle = Number(visualCue.logicalRotation);
+            if (!isFinite(startAngle)) { startAngle = Number(guide.aimAngle) || 0; }
+            var delta = shortestAngleDelta(startAngle, targetAngle);
+            if (tuiQiu || Math.abs(delta) < 1e-4) {
+                visualCue.logicalRotation = targetAngle;
+                guide.aimAngle = targetAngle;
+                finishAimAndPullBack(false, tuiQiu);
+                return;
+            }
+            var originX = (cue && cue.position) ? Number(cue.position.x) : Number(rec.cueX || 0);
+            var originY = (cue && cue.position) ? Number(cue.position.y) : Number(rec.cueY || 0);
+            var roughAngle = computeRoughAimAngle(startAngle, targetAngle, originX, originY, table, cue);
+            if (roughAngle !== null) {
+                applyAimAngle(roughAngle, true);
+                var tapPauseMs = fast ?
+                    scaleFastMs(Math.round(randRange(110, 165)), 55) :
+                    scaleMs(Math.round(randRange(340, 560)), 110);
+                schedule(tapPauseMs, function () {
+                    if (!isOwnTurn(guide)) {
+                        done({ok: false, reason: '非本人回合，已阻止击球'});
+                        return;
+                    }
+                    if (typeof root.CueRotatedAimEvent === 'function' && root.egret) {
+                        pushAimEvent(view, new root.CueRotatedAimEvent(roughAngle, root.egret.getTimer()));
+                    }
+                    runFineTune(roughAngle, tuiQiu);
+                });
+            } else {
+                var preFinePauseMs = fast ?
+                    scaleFastMs(Math.round(randRange(90, 140)), 45) :
+                    scaleMs(Math.round(randRange(280, 480)), 90);
+                schedule(preFinePauseMs, function () {
+                    if (!isOwnTurn(guide)) {
+                        done({ok: false, reason: '非本人回合，已阻止击球'});
+                        return;
+                    }
+                    runFineTune(startAngle, tuiQiu);
+                });
+            }
         }
 
         function startMoveCue() {
@@ -1846,15 +2852,22 @@
         available: available,
         detectContext: detectContext,
         isReadyForAutoBreak: isReadyForAutoBreak,
+        isReadyForAutoNineBreak9: isReadyForAutoNineBreak9,
         isReadyForAutoLag: isReadyForAutoLag,
         breakSignature: breakSignature,
         lagSignature: lagSignature,
         solveSync: solveSync,
         solveAsync: solveAsync,
+        solveNineGoldenBreakSync: solveNineGoldenBreakSync,
+        solveNineGoldenBreakAsync: solveNineGoldenBreakAsync,
         solveTuiQiuLagSync: solveTuiQiuLagSync,
         solveTuiQiuLagAsync: solveTuiQiuLagAsync,
         executeShot: executeShot,
         executeShotAsync: executeShotAsync,
+        setShotSpeedMode: setShotSpeedMode,
+        getShotSpeedMode: getShotSpeedMode,
+        getShotSpeedFactor: getShotSpeedFactor,
+        scaleDelayByShotSpeed: scaleDelayByShotSpeed,
         isPowerControlEnabled: isPowerControlEnabled,
         readMaxSpin: readMaxSpin,
         clampSpin: clampSpin,

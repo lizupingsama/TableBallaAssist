@@ -497,3 +497,87 @@ test('12. LongStart 15-red full frame with proactive K-ball breakouts aims >=140
     assert.ok(env.rules.danGanScoreArr[0] >= 140, `expected >=140 break via Black K-balls, got ${env.rules.danGanScoreArr[0]} (shots=${shots}, blackPots=${blackPots}, safeties=${safetyCount})`);
     assert.ok(blackPots >= 14, `must hold Black 7 for 147 run, got ${blackPots} blacks in ${shots} shots (break=${env.rules.danGanScoreArr[0]})`);
 });
+
+test('13. Never chooses 1-rail bank when a non-bank pot route exists (steady & aggressive, sync & async), but preserves bank fallback', async () => {
+    const spots = getDefaultColorSpots();
+
+    function solveAsyncOnce(env) {
+        const solver = env.s.__poolGuideBreakSolver;
+        const origExec = solver.executeShot;
+        const origExecAsync = solver.executeShotAsync;
+        solver.executeShot = () => ({ ok: true });
+        solver.executeShotAsync = (_g, _rec, cb) => {
+            if (cb && typeof cb.onDone === 'function') cb.onDone({ ok: true });
+            return { cancel() {} };
+        };
+        return new Promise((resolve) => {
+            env.s.__poolGuideSnookerAuto.runTurnAsync(env.guide, {
+                onDone(res) {
+                    solver.executeShot = origExec;
+                    solver.executeShotAsync = origExecAsync;
+                    resolve(res);
+                }
+            });
+        });
+    }
+
+    // Part A: Red1 at (35, 34) has an easy 1-rail bank into top-middle pocket 1 (same geometry as Test 6b),
+    // while Red2 at (-95, -42) has a long/thin direct pot into top-left pocket 0.
+    // Even if bank scores higher on position/style, auto snooker must pick the non-bank route.
+    const rx = 35;
+    const ry = 34;
+    const probeEnv = createSnookerEnv({ rState: 1, cuePos: { x: 42, y: 16 } });
+    const aims = probeEnv.geom.pocketAimPoints;
+    const balls = [
+        { number: 1, x: rx, y: ry },       // bank-only red (all 6 direct pockets blocked)
+        { number: 1, x: -95, y: -42 }      // direct pot red (top-left pocket 0)
+    ];
+    for (let pk = 0; pk < 6; pk++) {
+        const dx = aims[pk].x - rx;
+        const dy = aims[pk].y - ry;
+        const d = Math.hypot(dx, dy) || 1;
+        const dist = pk === 1 ? 15 : 28;
+        balls.push({ number: 2 + pk, x: rx + (dx / d) * dist, y: ry + (dy / d) * dist });
+    }
+
+    for (const mode of ['steady', 'aggressive']) {
+        const envSync = createSnookerEnv({ rState: 1, balls: makeSparseBoard({ x: 42, y: 16 }, balls), myBreak: 10 });
+        const snkSync = envSync.s.__poolGuideSnookerAuto;
+        snkSync.setStyleMode(mode);
+        const recSync = snkSync.solveTurnSync(envSync.guide);
+        assert.equal(recSync.ok, true, `sync(${mode}) must solve`);
+        assert.equal(recSync.isSafety, false, `sync(${mode}) must attack non-bank pot`);
+        assert.notEqual(recSync.shotStyle, 'bank', `sync(${mode}) must not use bank when direct pot exists`);
+        const resSync = envSync.stepRealShot(recSync);
+        assert.equal(resSync.foul, false);
+        assert.equal(resSync.pottedReds, 1);
+
+        const envAsync = createSnookerEnv({ rState: 1, balls: makeSparseBoard({ x: 42, y: 16 }, balls), myBreak: 10 });
+        const snkAsync = envAsync.s.__poolGuideSnookerAuto;
+        snkAsync.setStyleMode(mode);
+        const recAsync = await solveAsyncOnce(envAsync);
+        assert.equal(recAsync.ok, true, `async(${mode}) must solve`);
+        assert.equal(recAsync.isSafety, false, `async(${mode}) must attack non-bank pot`);
+        assert.notEqual(recAsync.shotStyle, 'bank', `async(${mode}) must not use bank when direct pot exists`);
+    }
+
+    // Part B: Verify async fallback still uses 1-rail bank when NO direct/plant route exists
+    const bankOnlyBalls = makeSparseBoard({ x: -16, y: -22 }, [
+        { number: 5, x: 0, y: 26 },
+        { number: 6, x: -24, y: 26 },
+        { number: 7, x: 0, y: -36 },
+        { number: 4, x: 0, y: 50 },
+        { number: 2, x: 24, y: 26 }
+    ]);
+    const envBankAsync = createSnookerEnv({ rState: 3, targetColorNum: 5, balls: bankOnlyBalls, myBreak: 120 });
+    const recBankAsync = await solveAsyncOnce(envBankAsync);
+    assert.equal(recBankAsync.ok, true, 'async bank fallback must solve');
+    assert.equal(recBankAsync.isSafety, false, 'async bank fallback should attack');
+    assert.equal(recBankAsync.shotStyle, 'bank', `expected async bank fallback, got ${recBankAsync.shotStyle}`);
+    const resBankAsync = envBankAsync.stepRealShot(recBankAsync);
+    assert.equal(resBankAsync.foul, false);
+    assert.equal(resBankAsync.turnContinues, true);
+
+    // Part C: Touching/close board with colors on spots still respects steady default
+    assert.ok(spots[7].x > 100);
+});

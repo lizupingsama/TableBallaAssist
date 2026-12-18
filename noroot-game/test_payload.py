@@ -114,6 +114,17 @@ f.get('poolguide-pocket-expand').fire();
 assert.equal(f.get('poolguide-pocket-options').style.display, 'block');
 f.get('poolguide-pocket-expand').fire();
 assert.equal(f.get('poolguide-pocket-options').style.display, 'none');
+assert.match(f.get('poolguide-auto-options').style.cssText, /max-height:/);
+assert.match(f.get('poolguide-auto-options').style.cssText, /overflow-y:auto/);
+assert.equal(f.get('poolguide-auto-options').style.display, 'none');
+f.get('poolguide-auto-expand').fire();
+assert.equal(f.get('poolguide-auto-options').style.display, 'block');
+f.get('poolguide-auto-expand').fire();
+assert.equal(f.get('poolguide-auto-options').style.display, 'none');
+assert.equal(f.get('poolguide-toggle-autoEightBall').parentNode, f.get('poolguide-auto-options'));
+assert.equal(f.get('poolguide-toggle-autoNineBreak9').parentNode, f.get('poolguide-auto-options'));
+assert.equal(f.get('poolguide-toggle-autoLuckBall').parentNode, f.get('poolguide-auto-options'));
+assert.notEqual(f.get('poolguide-toggle-autoEightBall').parentNode, f.get('poolguide-pocket-options'));
 """)
 
     def test_game_controls_change_live_behavior_and_restore_after_relaunch(self):
@@ -146,6 +157,20 @@ assert.equal(state.pocketHooks, true);
 assert.ok(f.get('poolguide-toggle-autoEightBall'), 'autoEightBall toggle must exist');
 assert.equal(state.settings.autoEightBall, false);
 assert.equal(state.settings.autoEightStyle, 'steady');
+assert.equal(state.settings.autoShotSpeed, 'slow');
+assert.equal(f.s.__poolGuideBreakSolver.getShotSpeedMode(), 'slow');
+assert.ok(f.get('poolguide-speed-slow'), 'slow speed button must exist');
+assert.ok(f.get('poolguide-speed-medium'), 'medium speed button must exist');
+assert.ok(f.get('poolguide-speed-fast'), 'fast speed button must exist');
+assert.equal(f.get('poolguide-speed-slow').attributes['aria-pressed'], 'true');
+f.get('poolguide-speed-medium').fire();
+assert.equal(state.settings.autoShotSpeed, 'medium');
+assert.equal(f.s.__poolGuideBreakSolver.getShotSpeedMode(), 'medium');
+assert.equal(f.get('poolguide-speed-medium').attributes['aria-pressed'], 'true');
+f.get('poolguide-speed-fast').fire();
+assert.equal(state.settings.autoShotSpeed, 'fast');
+assert.equal(f.s.__poolGuideBreakSolver.getShotSpeedMode(), 'fast');
+assert.equal(f.get('poolguide-speed-fast').attributes['aria-pressed'], 'true');
 assert.equal(f.s.__poolGuideEightBallAuto.getStyleMode(), 'steady');
 assert.ok(f.get('poolguide-style-steady'), 'steady style button must exist');
 assert.ok(f.get('poolguide-style-aggressive'), 'aggressive style button must exist');
@@ -163,21 +188,31 @@ assert.ok(f.get('poolguide-toggle-autoRankMatch'), 'autoRankMatch toggle must ex
 assert.equal(state.settings.autoRankMatch, false);
 f.get('poolguide-toggle-autoRankMatch').fire();
 assert.equal(state.settings.autoRankMatch, true);
+assert.ok(f.get('poolguide-toggle-autoNineBreak9'), 'autoNineBreak9 toggle must exist');
 assert.ok(f.get('poolguide-toggle-autoWuJin'), 'autoWuJin toggle must exist');
 assert.ok(f.get('poolguide-toggle-autoWuJinLoop'), 'autoWuJinLoop toggle must exist');
 assert.ok(f.get('poolguide-toggle-autoSnooker'), 'autoSnooker toggle must exist');
+assert.ok(f.get('poolguide-toggle-autoLuckBall'), 'autoLuckBall toggle must exist');
+assert.equal(state.settings.autoNineBreak9, false);
 assert.equal(state.settings.autoWuJin, false);
 assert.equal(state.settings.autoWuJinLoop, false);
 assert.equal(state.settings.autoSnooker, false);
+assert.equal(state.settings.autoLuckBall, false);
+f.get('poolguide-toggle-autoNineBreak9').fire();
 f.get('poolguide-toggle-autoWuJin').fire();
 f.get('poolguide-toggle-autoWuJinLoop').fire();
 f.get('poolguide-toggle-autoSnooker').fire();
+f.get('poolguide-toggle-autoLuckBall').fire();
+assert.equal(state.settings.autoNineBreak9, true);
 assert.equal(state.settings.autoWuJin, true);
 assert.equal(state.settings.autoWuJinLoop, true);
 assert.equal(state.settings.autoSnooker, true);
+assert.equal(state.settings.autoLuckBall, true);
+assert.match(f.get('poolguide-status').textContent, /9球黄金9/);
 assert.match(f.get('poolguide-status').textContent, /全自动无尽/);
 assert.match(f.get('poolguide-status').textContent, /无尽循环/);
 assert.match(f.get('poolguide-status').textContent, /全自动斯诺克/);
+assert.match(f.get('poolguide-status').textContent, /全自动幸运球/);
 f.get('poolguide-controls-hide').fire();
 assert.equal(f.get('poolguide-live-controls').style.display, 'none');
 const again = setup(f.saved); again.run();
@@ -194,11 +229,15 @@ assert.equal(restored.snookerAllReds, false);
 assert.equal(restored.eightBallAllButBlack, false);
 assert.equal(restored.autoEightBall, true);
 assert.equal(restored.autoEightStyle, 'aggressive');
+assert.equal(restored.autoShotSpeed, 'fast');
+assert.equal(again.s.__poolGuideBreakSolver.getShotSpeedMode(), 'fast');
 assert.equal(again.s.__poolGuideEightBallAuto.getStyleMode(), 'aggressive');
 assert.equal(restored.autoRankMatch, true);
+assert.equal(restored.autoNineBreak9, true);
 assert.equal(restored.autoWuJin, true);
 assert.equal(restored.autoWuJinLoop, true);
 assert.equal(restored.autoSnooker, true);
+assert.equal(restored.autoLuckBall, true);
 assert.equal(again.get('poolguide-live-controls').style.display, 'none');
 again.get('poolguide-controls-show').fire();
 assert.equal(again.get('poolguide-live-controls').style.display, '');
@@ -709,6 +748,52 @@ vm.runInContext(fs.readFileSync(path.resolve('../guide.js'), 'utf8'), f.s);
 assert.equal(IndexView.prototype.openAdWindow, origOpenAdWindow);
 assert.equal(IndexView.prototype.updataRankGiftSate, origUpdataRankGiftSate);
 assert.equal(f.s.PopupWindowManager.push, origPush);
+""", package_name="io.lizuping.poolguide.game")
+
+    def test_original_guide_toggle_switches_to_vanilla_and_persists_across_relaunch(self):
+        self.run_js(r"""
+const acorn = require(path.resolve('../node_modules/acorn'));
+acorn.parse(input.payload, {ecmaVersion: 5});
+
+const f = setup(new Map(), 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+f.run();
+const state = f.s.__poolGuideExtender;
+assert.equal(state.settings.originalGuide, false);
+assert.equal(state.settings.bankPrediction, true);
+
+const origBtn = f.get('poolguide-toggle-originalGuide');
+assert.ok(origBtn, 'originalGuide toggle must exist in embedded panel');
+assert.equal(origBtn.textContent, '原版辅助线：关');
+
+// Switch to straight extended mode first to verify length & split override.
+f.get('poolguide-live-controls').children[0].children[0].fire();
+assert.equal(state.settings.bankPrediction, false);
+assert.equal(f.guide.lastDraw.length, 220);
+assert.equal(f.guide.lastDraw.split, true);
+
+// Enable originalGuide -> untouched game length and split flag.
+origBtn.fire();
+assert.equal(state.settings.originalGuide, true);
+assert.equal(origBtn.textContent, '原版辅助线：开');
+assert.equal(f.guide.lastDraw.length, 42.5);
+assert.equal(f.guide.lastDraw.split, false);
+assert.equal(f.get('poolguide-status').textContent, '原版辅助线');
+
+// Relaunch preserves originalGuide=true and keeps drawing untouched original guide.
+const again = setup(f.saved, 'file:///data/user/0/io.lizuping.poolguide.game/files/swgn8ball/index.html');
+again.run();
+assert.equal(again.s.__poolGuideEmbeddedDocument.phase, 'installed');
+assert.equal(again.s.__poolGuideExtender.settings.originalGuide, true);
+assert.equal(again.get('poolguide-toggle-originalGuide').textContent, '原版辅助线：开');
+assert.equal(again.guide.lastDraw.length, 42.5);
+assert.equal(again.guide.lastDraw.split, false);
+assert.equal(again.get('poolguide-status').textContent, '原版辅助线');
+
+// Turn off originalGuide -> restores previous extended line settings immediately.
+again.get('poolguide-toggle-originalGuide').fire();
+assert.equal(again.s.__poolGuideExtender.settings.originalGuide, false);
+assert.equal(again.guide.lastDraw.length, 220);
+assert.equal(again.guide.lastDraw.split, true);
 """, package_name="io.lizuping.poolguide.game")
 
 

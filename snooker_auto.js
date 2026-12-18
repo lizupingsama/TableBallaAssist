@@ -27,6 +27,225 @@
         7: '黑7'
     };
 
+    var DEFAULT_PARAMS = {
+        clusterTightScale: 2.32,
+        clusterPackScale: 2.65,
+        geomCosWeight: 900,
+        geomDistCGWeight: 4,
+        geomDistBPWeight: 3.8,
+        geomBlockingBlackBonus: 1200,
+        geomPlayableBlackRedBonus: 550,
+        geomBaulkRedPenalty: 250,
+        geomColorValueScale: 450,
+        directBaseScore: 1750,
+        cutStraightScore: 760,
+        cutIdealScore: 920,
+        cutMidFloor: 360,
+        cutThinFloor: -260,
+        directDistCGWeight: 4.5,
+        directDistBPWeight: 4.2,
+        idealCosBonus: 280,
+        colorIdealDistBonus: 260,
+        cueRailPenalty: 220,
+        cueJawPenalty: 380,
+        redToBlack147Bonus: 6200,
+        redToBlackNormalBonus: 2800,
+        redToPink147Bonus: 1200,
+        redToPinkNormalBonus: 900,
+        redToBlueBonus: 500,
+        redKBallZonePrimeBonus: 2400,
+        redKBallZoneSubBonus: 1500,
+        redLiberatedBonus: 1800,
+        redExcessScatterPenalty: 2200,
+        colorPointWeight: 800,
+        black147Bonus: 11000,
+        blackNormalBonus: 4500,
+        pinkBonus: 1200,
+        noNextRedPenalty: 14000,
+        kBallUrgentGainWeight: 4200,
+        kBallNormalGainWeight: 2800,
+        kBallMovedPackBonus: 420,
+        lastColorToYellowPenalty: 10500,
+        endgameNextColorBonus: 1200,
+        endgameNoNextPenalty: 7000,
+        directStyleBonus: 900,
+        plantStyleBonus: 620,
+        bankStyleBonus: 480,
+        potPowerPenalty: 4.5,
+        offenseRejectFloor: -1500,
+        breakSnookerBonus: 5200,
+        breakBaulkBonus: 2600,
+        safetyNoThreatBonus: 2400,
+        safetySnookerBonus: 9500,
+        safetyThreatBasePenalty: 18000,
+        safetyThreatPerPotPenalty: 3000,
+        safetyExposedRedPenalty: 550,
+        safetyMovedBallPenalty: 650,
+        safetyBaulkBonus: 900,
+        safetyRailBonus: 320,
+        safetyDistWeight: 2.2,
+        valueNetWeight: 0,
+        valueNetBlend: 0
+    };
+
+    var AGGRESSIVE_PARAMS = {
+        clusterTightScale: 2.32,
+        clusterPackScale: 2.65,
+        geomCosWeight: 900,
+        geomDistCGWeight: 4.0,
+        geomDistBPWeight: 3.8,
+        geomBlockingBlackBonus: 1200,
+        geomPlayableBlackRedBonus: 550,
+        geomBaulkRedPenalty: 250,
+        geomColorValueScale: 450,
+        directBaseScore: 1750,
+        cutStraightScore: 760,
+        cutIdealScore: 920,
+        cutMidFloor: 360,
+        cutThinFloor: -260,
+        directDistCGWeight: 4.5,
+        directDistBPWeight: 4.2,
+        idealCosBonus: 280,
+        colorIdealDistBonus: 260,
+        cueRailPenalty: 220,
+        cueJawPenalty: 380,
+        redToBlack147Bonus: 6200,
+        redToBlackNormalBonus: 2800,
+        redToPink147Bonus: 1200,
+        redToPinkNormalBonus: 900,
+        redToBlueBonus: 500,
+        redKBallZonePrimeBonus: 2400,
+        redKBallZoneSubBonus: 1500,
+        redLiberatedBonus: 1800,
+        redExcessScatterPenalty: 2200,
+        colorPointWeight: 800,
+        black147Bonus: 11000,
+        blackNormalBonus: 4500,
+        pinkBonus: 1200,
+        noNextRedPenalty: 14000,
+        kBallUrgentGainWeight: 5200,
+        kBallNormalGainWeight: 3600,
+        kBallMovedPackBonus: 420,
+        lastColorToYellowPenalty: 10500,
+        endgameNextColorBonus: 1200,
+        endgameNoNextPenalty: 7000,
+        directStyleBonus: 600,
+        plantStyleBonus: 950,
+        bankStyleBonus: 900,
+        potPowerPenalty: 1.8,
+        offenseRejectFloor: -3200,
+        breakSnookerBonus: 5200,
+        breakBaulkBonus: 2600,
+        safetyNoThreatBonus: 2400,
+        safetySnookerBonus: 9500,
+        safetyThreatBasePenalty: 18000,
+        safetyThreatPerPotPenalty: 3000,
+        safetyExposedRedPenalty: 550,
+        safetyMovedBallPenalty: 650,
+        safetyBaulkBonus: 900,
+        safetyRailBonus: 320,
+        safetyDistWeight: 2.2,
+        valueNetWeight: 0,
+        valueNetBlend: 0
+    };
+
+    var PARAMS = {};
+    var VALUE_MODEL = null;
+    var STYLE_MODE = 'steady';
+
+    function cloneParams(src) {
+        var out = {};
+        for (var k in src) {
+            if (Object.prototype.hasOwnProperty.call(src, k)) {
+                out[k] = src[k];
+            }
+        }
+        return out;
+    }
+
+    function applyValueModelWeightsToParams() {
+        if (STYLE_MODE === 'steady' && VALUE_MODEL && Array.isArray(VALUE_MODEL.layers) && VALUE_MODEL.layers.length) {
+            if (PARAMS.valueNetWeight === 0 && typeof VALUE_MODEL.valueNetWeight === 'number' && isFinite(VALUE_MODEL.valueNetWeight)) {
+                PARAMS.valueNetWeight = VALUE_MODEL.valueNetWeight;
+            }
+            if (PARAMS.valueNetBlend === 0 && typeof VALUE_MODEL.valueNetBlend === 'number' && isFinite(VALUE_MODEL.valueNetBlend)) {
+                PARAMS.valueNetBlend = VALUE_MODEL.valueNetBlend;
+            }
+        }
+    }
+
+    function resetParams() {
+        STYLE_MODE = 'steady';
+        PARAMS = cloneParams(DEFAULT_PARAMS);
+        applyValueModelWeightsToParams();
+        return cloneParams(PARAMS);
+    }
+
+    function setStyleMode(mode) {
+        STYLE_MODE = (mode === 'aggressive') ? 'aggressive' : 'steady';
+        PARAMS = cloneParams(STYLE_MODE === 'aggressive' ? AGGRESSIVE_PARAMS : DEFAULT_PARAMS);
+        applyValueModelWeightsToParams();
+        return STYLE_MODE;
+    }
+
+    function getStyleMode() {
+        return STYLE_MODE;
+    }
+
+    function getStylePresets() {
+        return {
+            steady: cloneParams(DEFAULT_PARAMS),
+            aggressive: cloneParams(AGGRESSIVE_PARAMS)
+        };
+    }
+
+    function setParams(overrides) {
+        if (!overrides || typeof overrides !== 'object') {
+            return cloneParams(PARAMS);
+        }
+        for (var k in DEFAULT_PARAMS) {
+            if (Object.prototype.hasOwnProperty.call(DEFAULT_PARAMS, k) &&
+                Object.prototype.hasOwnProperty.call(overrides, k)) {
+                var v = Number(overrides[k]);
+                if (isFinite(v)) {
+                    PARAMS[k] = v;
+                }
+            }
+        }
+        return cloneParams(PARAMS);
+    }
+
+    function getParams() {
+        return cloneParams(PARAMS);
+    }
+
+    function getDefaultParams() {
+        return cloneParams(DEFAULT_PARAMS);
+    }
+
+    function setValueModel(model) {
+        if (!model || !Array.isArray(model.layers) || !model.layers.length) {
+            VALUE_MODEL = null;
+            PARAMS.valueNetWeight = DEFAULT_PARAMS.valueNetWeight;
+            PARAMS.valueNetBlend = DEFAULT_PARAMS.valueNetBlend;
+            return false;
+        }
+        VALUE_MODEL = model;
+        if (typeof model.valueNetWeight === 'number' && isFinite(model.valueNetWeight)) {
+            PARAMS.valueNetWeight = model.valueNetWeight;
+        }
+        if (typeof model.valueNetBlend === 'number' && isFinite(model.valueNetBlend)) {
+            PARAMS.valueNetBlend = model.valueNetBlend;
+        }
+        return true;
+    }
+
+    function getValueModel() {
+        return VALUE_MODEL;
+    }
+
+    resetParams();
+
     function bs() {
         return root.__poolGuideBreakSolver || null;
     }
@@ -473,6 +692,10 @@
         } else if (isPractice && rules && Array.isArray(rules._playerScoreArr) && rules._playerScoreArr.length > 0) {
             myBreak = Number(rules._playerScoreArr[0]) || 0;
         }
+        var scoreArr = (rules && Array.isArray(rules.playerScoreArr)) ? rules.playerScoreArr :
+            ((rules && Array.isArray(rules._playerScoreArr)) ? rules._playerScoreArr : null);
+        var myScore = (scoreArr && scoreArr.length > myLocalIdx) ? (Number(scoreArr[myLocalIdx]) || 0) : 0;
+        var oppScore = (scoreArr && scoreArr.length > (1 - myLocalIdx)) ? (Number(scoreArr[1 - myLocalIdx]) || 0) : 0;
 
         var endgameSum = 0;
         if (reds.length > 0 || phase === 'freeColor') {
@@ -506,6 +729,8 @@
             colorsByNum: colorsByNum,
             colorSpots: readColorSpots(ctx.table),
             myBreak: myBreak,
+            myScore: myScore,
+            oppScore: oppScore,
             maxBreakPossible: maxBreakPossible,
             is147Alive: is147Alive,
             consecutiveShots: consecutiveShots,
@@ -856,7 +1081,7 @@
         return sim;
     }
 
-    function runSnookerSim(ctx, cand, bounds, sharedSim) {
+    function runSnookerSim(ctx, cand, bounds, sharedSim, simOpts) {
         var solver = bs();
         var table = ctx.table;
         var sim = sharedSim || createFastSnookerSim(table, bounds);
@@ -886,13 +1111,89 @@
         var ey = solver.truncate(solver.clampSpin(cand.englishY || 0, ctx.maxSpin));
         root.Table.calculateShot(cueClone, power, angle, ex, ey);
 
+        var sr = sim.m_cShotResults;
+        var maxSteps = (simOpts && simOpts.forbidPots) ? 1800 : MAX_SIM_STEPS;
+        var earlyInvalid = false;
+        var cueScratched = false;
+        var checkedFirst = false;
+        var checkedPockets = 0;
+        var earlyColorPots = 0;
         var stillMoving = true;
-        for (var step = 0; step < MAX_SIM_STEPS; step++) {
+        for (var step = 0; step < maxSteps; step++) {
             stillMoving = sim.process(DT);
+            if (cueClone.state !== inPlay) {
+                earlyInvalid = true;
+                cueScratched = true;
+                break;
+            }
+            if (simOpts) {
+                if (!checkedFirst && sr && sr.firstCollision) {
+                    checkedFirst = true;
+                    var fcNum = sr.firstCollision.number;
+                    if ((simOpts.phase === 'red' || simOpts.phase === 'break') && fcNum !== 1) {
+                        earlyInvalid = true;
+                        break;
+                    }
+                    if (simOpts.phase === 'freeColor' && (fcNum < 2 || fcNum > 7)) {
+                        earlyInvalid = true;
+                        break;
+                    }
+                    if (simOpts.phase === 'endgameColor' && fcNum !== simOpts.targetColorNum) {
+                        earlyInvalid = true;
+                        break;
+                    }
+                }
+                if (sr && sr.pocketCollisions && sr.pocketCollisions.length > checkedPockets) {
+                    while (checkedPockets < sr.pocketCollisions.length) {
+                        var pcEarly = sr.pocketCollisions[checkedPockets++];
+                        var pbEarly = pcEarly && pcEarly.ball;
+                        if (!pbEarly) { continue; }
+                        if (pbEarly === cueClone || pbEarly.number === 0) {
+                            earlyInvalid = true;
+                            cueScratched = true;
+                            break;
+                        }
+                        if (simOpts.forbidPots) {
+                            earlyInvalid = true;
+                            break;
+                        }
+                        if ((simOpts.phase === 'red' || simOpts.phase === 'break') && pbEarly.number >= 2) {
+                            earlyInvalid = true;
+                            break;
+                        }
+                        if (simOpts.phase === 'freeColor' || simOpts.phase === 'endgameColor') {
+                            if (pbEarly.number === 1) {
+                                earlyInvalid = true;
+                                break;
+                            }
+                            if (simOpts.phase === 'endgameColor' && pbEarly.number !== simOpts.targetColorNum) {
+                                earlyInvalid = true;
+                                break;
+                            }
+                            earlyColorPots++;
+                            if (earlyColorPots > 1 || (sr.firstCollision && pbEarly.number !== sr.firstCollision.number)) {
+                                earlyInvalid = true;
+                                break;
+                            }
+                        }
+                    }
+                    if (earlyInvalid) { break; }
+                }
+            }
             if (!stillMoving) { break; }
         }
-
-        var sr = sim.m_cShotResults;
+        if (earlyInvalid) {
+            return {
+                earlyInvalid: true,
+                cuePotted: cueScratched,
+                sr: sr,
+                stillMoving: false,
+                pottedReds: [],
+                pottedColors: [],
+                simBalls: [],
+                initPos: initPos
+            };
+        }
         var cuePotted = !!(sr && typeof sr.isBallPocketed === 'function' && sr.isBallPocketed(cueClone)) ||
             (cueClone.state !== inPlay);
         var pottedReds = [];
@@ -946,6 +1247,7 @@
             sr: sr,
             cueClone: cueClone,
             simBalls: simBalls,
+            initPos: initPos,
             cuePotted: cuePotted,
             stillMoving: stillMoving,
             pottedReds: pottedReds,
@@ -1010,7 +1312,7 @@
 
     function isBallClustered(ball, balls, cue, radiusScale) {
         var r = ball.radius || DEFAULT_BALL_RADIUS;
-        var thresh = r * (radiusScale || 2.65);
+        var thresh = r * (radiusScale || PARAMS.clusterPackScale);
         var threshSq = thresh * thresh;
         for (var i = 0; i < balls.length; i++) {
             var other = balls[i];
@@ -1050,14 +1352,15 @@
                 break;
             }
         }
-        var bPos = blackBall ? blackBall.position : predictColorRespotPos(info.ctx ? info.ctx.table : null, 7, allBalls);
+        var bPos = blackBall ? blackBall.position :
+            predictColorRespotPos(7, (info && info.colorSpots && info.colorSpots[7]) || DEFAULT_COLOR_SPOTS[7], allBalls, cueBall, bounds, cueR, null);
         for (var i = 0; i < allBalls.length; i++) {
             var b = allBalls[i];
             if (!b || !isSnookerRed(b)) { continue; }
             totalReds++;
             var uid = ballUid(b, i);
             var stats = countBallOpenPockets(b, cueBall, allBalls, pocketTargets, bounds, cueR, 0);
-            var clusteredTight = isBallClustered(b, allBalls, cueBall, 2.32);
+            var clusteredTight = isBallClustered(b, allBalls, cueBall, PARAMS.clusterTightScale);
             if (stats.openCount > 0) {
                 openRedUids[uid] = true;
                 if (b.position.x > 38) {
@@ -1080,7 +1383,7 @@
                     }
                 }
             }
-            if (stats.openCount === 0 && isBallClustered(b, allBalls, cueBall, 2.65)) {
+            if (stats.openCount === 0 && isBallClustered(b, allBalls, cueBall, PARAMS.clusterPackScale)) {
                 clusteredReds++;
                 clusteredRedUids[uid] = true;
                 clusteredSumX += b.position.x;
@@ -1152,12 +1455,14 @@
             var cosCut = (dx / distCG) * ux + (dy / distCG) * uy;
             if (cosCut < minCosCut) { continue; }
 
-            var cutPts = cosCut >= 0.99 ? 760 :
-                (cosCut >= 0.78 ? 920 : (cosCut >= 0.50 ? 360 + ((cosCut - 0.50) / 0.28) * 560 : -260 + ((cosCut - 0.25) / 0.25) * 620));
-            var sc = 1750 + cutPts - distCG * 4.5 - distBP * 4.2;
+            var cutPts = cosCut >= 0.99 ? PARAMS.cutStraightScore :
+                (cosCut >= 0.78 ? PARAMS.cutIdealScore :
+                    (cosCut >= 0.50 ? PARAMS.cutMidFloor + ((cosCut - 0.50) / 0.28) * (PARAMS.cutIdealScore - PARAMS.cutMidFloor) :
+                        PARAMS.cutThinFloor + ((cosCut - 0.25) / 0.25) * (PARAMS.cutMidFloor - PARAMS.cutThinFloor)));
+            var sc = PARAMS.directBaseScore + cutPts - distCG * PARAMS.directDistCGWeight - distBP * PARAMS.directDistBPWeight;
             if (options.idealCosMin !== undefined && options.idealCosMax !== undefined &&
                 cosCut >= options.idealCosMin && cosCut <= options.idealCosMax) {
-                sc += 280;
+                sc += PARAMS.idealCosBonus;
             }
             if (distCG < 11) { sc -= (11 - distCG) * 55; }
             if (sc > bestScore) {
@@ -1175,7 +1480,7 @@
         if (bounds) {
             var m = cueR + 1.4;
             if (px < bounds.left + m || px > bounds.right - m || py < bounds.top + m || py > bounds.bottom - m) {
-                pen += 220;
+                pen += PARAMS.cueRailPenalty;
             }
         }
         for (var p = 0; p < pocketTargets.length; p++) {
@@ -1183,7 +1488,7 @@
             var dx = px - pk.center.x;
             var dy = py - pk.center.y;
             if (dx * dx + dy * dy < (cueR + 10.5) * (cueR + 10.5)) {
-                pen += 380;
+                pen += PARAMS.cueJawPenalty;
                 break;
             }
         }
@@ -1418,7 +1723,8 @@
         var best = null;
         for (var c = 0; c < cands.length; c++) {
             var cand = cands[c];
-            var simRes = runSnookerSim(ctx, cand, bounds, sharedSim);
+            var simRes = runSnookerSim(ctx, cand, bounds, sharedSim, {phase: 'break', forbidPots: false});
+            if (simRes.earlyInvalid) { continue; }
             var sr = simRes.sr;
             if (!sr || !sr.firstCollision || sr.firstCollision.number !== 1) { continue; }
             if (simRes.cuePotted || simRes.pottedColors.length > 0) { continue; }
@@ -1437,13 +1743,13 @@
             if (simRes.movedBallsCount >= 5 || simRes.sumBallDisplacement > 95) {
                 score -= 15000;
             }
-            if (snookeredOpp) { score += 5200; }
+            if (snookeredOpp) { score += PARAMS.breakSnookerBonus; }
             if (threat.potCount > 0) {
                 score -= 12000 + threat.potCount * 2200 + Math.max(0, threat.bestScore) * 2.2;
             } else {
                 score += 2200;
             }
-            if (simRes.cueX < -68) { score += 2600; }
+            if (simRes.cueX < -68) { score += PARAMS.breakBaulkBonus; }
             else if (simRes.cueX < -35) { score += 900; }
             else { score -= 2800; }
             if (simRes.cueX < -114) { score += 450; }
@@ -1658,22 +1964,22 @@
                     var cosCut = (dx / distCG) * ux + (dy / distCG) * uy;
                     if (cosCut < 0.24) { continue; }
 
-                    var gScore = cosCut * 900 - distCG * 4.0 - distBP * 3.8;
+                    var gScore = cosCut * PARAMS.geomCosWeight - distCG * PARAMS.geomDistCGWeight - distBP * PARAMS.geomDistBPWeight;
                     if (info.phase === 'red') {
                         if (packMeta.redsBlockingBlackUids && packMeta.redsBlockingBlackUids[tbUid]) {
-                            gScore += 1200;
+                            gScore += PARAMS.geomBlockingBlackBonus;
                         } else if (packMeta.playableBlackRedUids && packMeta.playableBlackRedUids[tbUid]) {
-                            gScore += 550;
+                            gScore += PARAMS.geomPlayableBlackRedBonus;
                         } else if (tb.position.x > 42) {
                             gScore += 450;
                         } else if (tb.position.x < -30) {
-                            gScore -= 250;
+                            gScore -= PARAMS.geomBaulkRedPenalty;
                         }
                         if (tb.position.x > 22 && origin.x > 55 && Math.abs(origin.y) < 42) {
                             gScore += 450;
                         }
                     } else if (info.phase === 'freeColor') {
-                        gScore += tb.number * 450;
+                        gScore += tb.number * PARAMS.geomColorValueScale;
                     }
                     geomShots.push({
                         origin: origin,
@@ -1922,7 +2228,7 @@
             }
         }
 
-        // Interleave top candidates so async deadline evaluates direct, K-ball, plants, and banks cleanly
+        // Interleave direct, K-ball, and plants first; keep 1-rail banks strictly after all non-bank candidates
         var dIdx = 0;
         var kIdx = 0;
         var pIdx = 0;
@@ -1930,11 +2236,13 @@
         while (dIdx < directList.length && dIdx < 24) {
             list.push(directList[dIdx++]);
         }
-        while (dIdx < directList.length || kIdx < kBallList.length || pIdx < plantList.length || bIdx < bankList.length) {
+        while (dIdx < directList.length || kIdx < kBallList.length || pIdx < plantList.length) {
             for (var kk = 0; kk < 6 && kIdx < kBallList.length; kk++) { list.push(kBallList[kIdx++]); }
             for (var pp2 = 0; pp2 < 4 && pIdx < plantList.length; pp2++) { list.push(plantList[pIdx++]); }
-            for (var bb2 = 0; bb2 < 4 && bIdx < bankList.length; bb2++) { list.push(bankList[bIdx++]); }
             for (var dd2 = 0; dd2 < 4 && dIdx < directList.length; dd2++) { list.push(directList[dIdx++]); }
+        }
+        while (bIdx < bankList.length) {
+            list.push(bankList[bIdx++]);
         }
         return list;
     }
@@ -1950,7 +2258,7 @@
             return {score: -4500, pocketIndex: -1};
         }
         var sc = res.score;
-        if (res.dist >= 16 && res.dist <= 70) { sc += 260; }
+        if (res.dist >= 16 && res.dist <= 70) { sc += PARAMS.colorIdealDistBonus; }
         else if (res.dist > 95) { sc -= (res.dist - 95) * 4.5; }
         sc -= isPointNearRailOrJaw(px, py, bounds, pocketTargets, cueR);
         return {score: sc, pocketIndex: res.pocketIndex, cosCut: res.cosCut, dist: res.dist};
@@ -1971,7 +2279,7 @@
                     if (mx * mx + my * my > 9) { movedPack++; }
                 }
             }
-            if (b.position.x <= 22 || isBallClustered(b, simBalls, cueBall, 2.32)) { continue; }
+            if (b.position.x <= 22 || isBallClustered(b, simBalls, cueBall, PARAMS.clusterTightScale)) { continue; }
             var st = countBallOpenPockets(b, cueBall, simBalls, pocketTargets, bounds, cueR, 0);
             if (st.openCount <= 0) { continue; }
             for (var z = 0; z < POST_BLACK_ZONES.length; z++) {
@@ -1987,6 +2295,7 @@
     }
 
     function evaluatePotCandidate(info, cand, simRes, bounds, pocketTargets, packMeta, fallbackBucket) {
+        if (!simRes || simRes.earlyInvalid) { return null; }
         var sr = simRes.sr;
         if (!sr || !sr.firstCollision || simRes.cuePotted || simRes.stillMoving) { return null; }
         var cueR = (info.ctx.cue && info.ctx.cue.radius) || DEFAULT_BALL_RADIUS;
@@ -2028,7 +2337,7 @@
         if (pd.viaCueCarom) { return null; }
         if (pd.cuePreHitRails === 0 && pd.totalRails === 0 && pd.kisses === 0) {
             shotStyle = 'direct';
-        } else if (info.phase === 'red' && pd.cuePreHitRails === 0 && pd.totalRails <= 1 && pd.kisses >= 1 && pd.kisses <= 3 &&
+        } else if (info.phase === 'red' && cand.intent !== 'bank' && pd.cuePreHitRails === 0 && pd.totalRails <= 1 && pd.kisses >= 1 && pd.kisses <= 3 &&
             simRes.pottedReds.length === 1 && powerPct <= 78) {
             shotStyle = 'plant';
         } else if (pd.cuePreHitRails === 0 && pd.ownRails === 1 && pd.totalRails <= 2 && pd.kisses <= 1 && powerPct <= 82) {
@@ -2060,11 +2369,11 @@
             var pinkPos = scorePositionForColor(cueX, cueY, simColorsByNum[6], simRes.simBalls, simRes.cueClone, pocketTargets, bounds, cueR);
             var bluePos = scorePositionForColor(cueX, cueY, simColorsByNum[5], simRes.simBalls, simRes.cueClone, pocketTargets, bounds, cueR);
             var bestAlt = Math.max(
-                pinkPos.score >= 0 ? (0.85 * pinkPos.score + (info.is147Alive ? 1200 : 900)) : -3500,
-                bluePos.score >= 0 ? (0.72 * bluePos.score + 500) : -3800
+                pinkPos.score >= 0 ? (0.85 * pinkPos.score + (info.is147Alive ? PARAMS.redToPink147Bonus : PARAMS.redToPinkNormalBonus)) : -3500,
+                bluePos.score >= 0 ? (0.72 * bluePos.score + PARAMS.redToBlueBonus) : -3800
             );
             if (blackPos.score >= 0) {
-                posScore = blackPos.score + (info.is147Alive ? 6200 : 2800);
+                posScore = blackPos.score + (info.is147Alive ? PARAMS.redToBlack147Bonus : PARAMS.redToBlackNormalBonus);
                 posTargetNum = 7;
                 if (simReds.length > 0 && packMeta.needKBall) {
                     var b7 = simColorsByNum[7];
@@ -2077,9 +2386,9 @@
                         var kcy = cl.y - b7.position.y;
                         var kcd = Math.sqrt(kcx * kcx + kcy * kcy);
                         if (cueX > 65 && Math.abs(cueY) > 12 && Math.abs(cueY) < 48) {
-                            posScore += 2400;
+                            posScore += PARAMS.redKBallZonePrimeBonus;
                         } else if (cueX > 55 && Math.abs(cueY) < 52 && ccd > 1 && kcd > 1) {
-                            posScore += 1500;
+                            posScore += PARAMS.redKBallZoneSubBonus;
                         }
                     }
                     if (simRes.movedBallsCount >= 2) {
@@ -2087,7 +2396,7 @@
                         var redGain = Math.max(0, redAfter.playableBlackReds - packMeta.playableBlackReds);
                         if (redGain > 0) {
                             liberatedReds = redGain;
-                            posScore += redGain * 1800;
+                            posScore += redGain * PARAMS.redLiberatedBonus;
                         }
                     }
                 } else if (simReds.length === 0 && blackPos.cosCut >= 0.72 && blackPos.cosCut <= 0.94) {
@@ -2097,7 +2406,7 @@
                 posScore = bestAlt;
                 posTargetNum = pinkPos.score >= bluePos.score ? 6 : 5;
                 if (simRes.movedBallsCount >= 5) {
-                    posScore -= 2200;
+                    posScore -= PARAMS.redExcessScatterPenalty;
                 }
             }
         } else if (info.phase === 'freeColor') {
@@ -2108,7 +2417,9 @@
             primaryPot.ball.position.init(respotPt.x, respotPt.y);
             simRes.simBalls.push(primaryPot.ball);
 
-            var colorBase = cNum * 800 + (cNum === 7 ? (info.is147Alive ? 11000 : 4500) : (cNum === 6 ? 1200 : 0));
+            var colorBase = cNum * PARAMS.colorPointWeight +
+                (cNum === 7 ? (info.is147Alive ? PARAMS.black147Bonus : PARAMS.blackNormalBonus) :
+                    (cNum === 6 ? PARAMS.pinkBonus : 0));
             if (simReds.length > 0) {
                 var bestNextRed = -8000;
                 for (var r = 0; r < simReds.length; r++) {
@@ -2120,21 +2431,22 @@
                     }
                 }
                 if (bestNextRed < 0) {
-                    posScore = colorBase - 14000 - isPointNearRailOrJaw(cueX, cueY, bounds, pocketTargets, cueR);
+                    posScore = colorBase - PARAMS.noNextRedPenalty - isPointNearRailOrJaw(cueX, cueY, bounds, pocketTargets, cueR);
                 } else {
                     posScore = colorBase + bestNextRed - isPointNearRailOrJaw(cueX, cueY, bounds, pocketTargets, cueR);
                     if (packMeta.needKBall) {
                         var afterColorStats = countPlayableAfterShot(simReds, simRes.cueClone, simRes.simBalls, pocketTargets, bounds, cueR, simRes.initPos);
                         var gainedPlayable = Math.max(0, afterColorStats.playableBlackReds - packMeta.playableBlackReds);
                         liberatedReds = gainedPlayable;
-                        posScore += gainedPlayable * (packMeta.urgentKBall ? 4200 : 2800) + Math.min(4, afterColorStats.movedPack) * 420;
+                        posScore += gainedPlayable * (packMeta.urgentKBall ? PARAMS.kBallUrgentGainWeight : PARAMS.kBallNormalGainWeight) +
+                            Math.min(4, afterColorStats.movedPack) * PARAMS.kBallMovedPackBonus;
                     }
                 }
                 posTargetNum = 1;
             } else {
                 var y2 = simColorsByNum[2];
                 var yPos = scorePositionForColor(cueX, cueY, y2, simRes.simBalls, simRes.cueClone, pocketTargets, bounds, cueR);
-                posScore = colorBase + (yPos.score >= 0 ? yPos.score + (cueX < -20 ? 450 : 0) : -10500);
+                posScore = colorBase + (yPos.score >= 0 ? yPos.score + (cueX < -20 ? 450 : 0) : -PARAMS.lastColorToYellowPenalty);
                 posTargetNum = 2;
             }
         } else {
@@ -2142,7 +2454,7 @@
             var nextColor = curColor + 1;
             if (nextColor <= 7 && simColorsByNum[nextColor]) {
                 var nPos = scorePositionForColor(cueX, cueY, simColorsByNum[nextColor], simRes.simBalls, simRes.cueClone, pocketTargets, bounds, cueR);
-                posScore = nPos.score >= 0 ? (nPos.score + 1200) : -7000;
+                posScore = nPos.score >= 0 ? (nPos.score + PARAMS.endgameNextColorBonus) : -PARAMS.endgameNoNextPenalty;
                 if (curColor === 5 && cueX > 24 && cueX < 63 && nPos.score >= 0) {
                     posScore += 320;
                 }
@@ -2155,13 +2467,39 @@
             }
         }
 
-        var styleAdj = shotStyle === 'direct' ? 900 :
-            (shotStyle === 'plant' ? ((cand.targetPocket !== undefined && primaryPot.pocketIndex === cand.targetPocket) ? 620 : -250) : 480);
-        var powerAdj = -powerPct * 4.5;
+        var styleAdj = shotStyle === 'direct' ? PARAMS.directStyleBonus :
+            (shotStyle === 'plant' ? ((cand.targetPocket !== undefined && primaryPot.pocketIndex === cand.targetPocket) ? PARAMS.plantStyleBonus : -250) : PARAMS.bankStyleBonus);
+        var powerAdj = -powerPct * PARAMS.potPowerPenalty;
         if (cand.intent === 'kBall' && liberatedReds > 0) {
             powerAdj = -powerPct * 1.2;
         }
-        var totalScore = posScore + styleAdj + powerAdj + extraPenalty;
+        var posComponent = posScore;
+        if (VALUE_MODEL && !info.isPractice && PARAMS.valueNetWeight !== 0) {
+            var nextPhasePot = info.phase === 'red' ? 'freeColor' :
+                (info.phase === 'freeColor' ? (simReds.length > 0 ? 'red' : 'endgameColor') :
+                    ((primaryPot.number + 1) <= 7 ? 'endgameColor' : 'endgameColor'));
+            var nextTgtPot = info.phase === 'freeColor' && simReds.length === 0 ? 2 :
+                (info.phase === 'endgameColor' ? Math.min(7, primaryPot.number + 1) : -1);
+            var gainedPts = primaryPot.number === 1 ? simRes.pottedReds.length : primaryPot.number;
+            var potFeats = extractBoardFeaturesFromBalls(simRes.simBalls, info.ctx.table, simRes.cueClone, {
+                phase: nextPhasePot,
+                targetColorNum: nextTgtPot,
+                myScore: (info.myScore || 0) + gainedPts,
+                oppScore: info.oppScore || 0,
+                myBreak: (info.myBreak || 0) + gainedPts,
+                isBallInHand: false,
+                lockedPockets: info.lockedPockets
+            });
+            var winProbPot = evalValueModel(potFeats, VALUE_MODEL);
+            var blendP = clamp(PARAMS.valueNetBlend, 0, 1);
+            var nnScorePot = (winProbPot - 0.5) * PARAMS.valueNetWeight * blendP;
+            if (posScore >= 0 && potFeats[16] > 0) {
+                posComponent = posScore + nnScorePot;
+            } else if (nnScorePot < 0) {
+                posComponent = posScore + nnScorePot;
+            }
+        }
+        var totalScore = posComponent + styleAdj + powerAdj + extraPenalty;
 
         var result = {
             ok: true,
@@ -2196,14 +2534,31 @@
         return result;
     }
 
-    function buildSafetyCandidates(info, allBalls, bounds) {
+    function buildSafetyCandidates(info, allBalls, bounds, pocketTargets) {
         var ctx = info.ctx;
         var cue = ctx.cue;
         var cueR = cue.radius || DEFAULT_BALL_RADIUS;
         var maxP = ctx.maxPower;
         var ms = ctx.maxSpin || 1;
         var origin = {x: cue.position.x, y: cue.position.y, moveCue: false};
+        var safeOrigins = [origin];
+        if (ctx.cueMovable) {
+            var movOrigins = buildCueOrigins(info, info.phase === 'red' ? info.reds :
+                (info.phase === 'freeColor' ? info.colors : [info.colorsByNum[info.targetColorNum]]),
+                allBalls, pocketTargets, bounds);
+            for (var moi = 0; moi < movOrigins.length && safeOrigins.length < 3; moi++) {
+                var mo = movOrigins[moi];
+                if (Math.abs(mo.x - origin.x) > 1 || Math.abs(mo.y - origin.y) > 1) {
+                    safeOrigins.push(mo);
+                }
+            }
+        }
         var list = [];
+        var thinList = [];
+        var containList = [];
+        var rollupList = [];
+        var hideList = [];
+        var kickList = [];
         var seen = {};
 
         var legalTargets = info.phase === 'endgameColor' ?
@@ -2253,35 +2608,84 @@
         }
 
         var sep = cueR * 2;
-        var thinScales = [0.76, 0.88, 0.95, 0.985];
-        var thinPowers = [maxP * 0.24, maxP * 0.44, maxP * 0.66, maxP * 0.84, maxP * 0.96];
-        for (var dt = 0; dt < chosenTargets.length; dt++) {
-            var tgt = chosenTargets[dt].ball;
-            var vx = tgt.position.x - origin.x;
-            var vy = tgt.position.y - origin.y;
-            var d = chosenTargets[dt].dist || 1;
-            var ux = vx / d;
-            var uy = vy / d;
-            var px = -uy;
-            var py = ux;
-            for (var ts = 0; ts < thinScales.length; ts++) {
-                for (var side = -1; side <= 1; side += 2) {
-                    var aimX = tgt.position.x + px * side * thinScales[ts] * sep;
-                    var aimY = tgt.position.y + py * side * thinScales[ts] * sep;
-                    if (segmentBlocked(origin.x, origin.y, aimX, aimY, allBalls, tgt, cue, cueR * 0.92, 0.98)) {
-                        continue;
-                    }
-                    var ang = Math.atan2(aimY - origin.y, aimX - origin.x);
-                    for (var tp = 0; tp < thinPowers.length; tp++) {
-                        if (tp <= 1) {
-                            addCand(list, seen, origin, ang, thinPowers[tp], 0, 0.20 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
-                        } else {
-                            addCand(list, seen, origin, ang, thinPowers[tp], 0, -0.35 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
-                            if (dt < 4 && (tp === 2 || tp === 3)) {
-                                addCand(list, seen, origin, ang, thinPowers[tp], side * 0.55 * ms, -0.30 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
-                                addCand(list, seen, origin, ang, thinPowers[tp], -side * 0.55 * ms, -0.30 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
+        var thinScales = [0.70, 0.81, 0.89];
+        var thinPowers = [maxP * 0.22, maxP * 0.40, maxP * 0.58, maxP * 0.76, maxP * 0.90];
+        var containScales = [0.0, 0.26, 0.48, 0.62];
+        var containPowers = [maxP * 0.16, maxP * 0.28, maxP * 0.44, maxP * 0.60];
+        for (var soi = 0; soi < safeOrigins.length; soi++) {
+            var sOrig = safeOrigins[soi];
+            var tgtLimit = soi === 0 ? chosenTargets.length : Math.min(3, chosenTargets.length);
+            for (var dt = 0; dt < tgtLimit; dt++) {
+                var tgt = chosenTargets[dt].ball;
+                var vx = tgt.position.x - sOrig.x;
+                var vy = tgt.position.y - sOrig.y;
+                var d = Math.sqrt(vx * vx + vy * vy) || 1;
+                var ux = vx / d;
+                var uy = vy / d;
+                var px = -uy;
+                var py = ux;
+                // 1) Controlled thin-clip safeties (capped at 0.89 so real-game noise never whiffs)
+                for (var ts = 0; ts < thinScales.length; ts++) {
+                    for (var side = -1; side <= 1; side += 2) {
+                        var aimX = tgt.position.x + px * side * thinScales[ts] * sep;
+                        var aimY = tgt.position.y + py * side * thinScales[ts] * sep;
+                        if (segmentBlocked(sOrig.x, sOrig.y, aimX, aimY, allBalls, tgt, cue, cueR * 0.95, 0.98)) {
+                            continue;
+                        }
+                        var ang = Math.atan2(aimY - sOrig.y, aimX - sOrig.x);
+                        for (var tp = 0; tp < thinPowers.length; tp++) {
+                            if (soi > 0 && (tp === 0 || tp === 4)) { continue; }
+                            if (tp <= 1) {
+                                addCand(thinList, seen, sOrig, ang, thinPowers[tp], 0, 0.20 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
+                            } else {
+                                addCand(thinList, seen, sOrig, ang, thinPowers[tp], 0, -0.35 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
+                                if (soi === 0 && dt < 4 && (tp === 2 || tp === 3)) {
+                                    addCand(thinList, seen, sOrig, ang, thinPowers[tp], side * 0.50 * ms, -0.30 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
+                                    addCand(thinList, seen, sOrig, ang, thinPowers[tp], -side * 0.50 * ms, -0.30 * ms, maxP, {intent: 'safetyThin', targetBall: tgt.number});
+                                }
                             }
                         }
+                    }
+                }
+                // 2) Medium/Thick Baulk-Return Containment Safeties (high-percentage contact, pulls cue back to baulk)
+                if (dt < 5) {
+                    for (var cs = 0; cs < containScales.length; cs++) {
+                        var cScale = containScales[cs];
+                        var sides = cScale === 0 ? [0] : [-1, 1];
+                        for (var csi = 0; csi < sides.length; csi++) {
+                            var cSide = sides[csi];
+                            var cAimX = tgt.position.x + px * cSide * cScale * sep;
+                            var cAimY = tgt.position.y + py * cSide * cScale * sep;
+                            if (segmentBlocked(sOrig.x, sOrig.y, cAimX, cAimY, allBalls, tgt, cue, cueR * 0.95, 0.98)) {
+                                continue;
+                            }
+                            var cAng = Math.atan2(cAimY - sOrig.y, cAimX - sOrig.x);
+                            for (var cp = 0; cp < containPowers.length; cp++) {
+                                if (soi > 0 && cp === 0) { continue; }
+                                addCand(containList, seen, sOrig, cAng, containPowers[cp], 0, -0.82 * ms, maxP, {intent: 'safetyContain', targetBall: tgt.number});
+                                if (soi === 0 && cp <= 2) {
+                                    addCand(containList, seen, sOrig, cAng, containPowers[cp], 0, 0, maxP, {intent: 'safetyContain', targetBall: tgt.number});
+                                }
+                            }
+                            if (soi === 0 && d > 95 && cScale >= 0.26) {
+                                addCand(containList, seen, sOrig, cAng, maxP * 0.72, 0, -0.92 * ms, maxP, {intent: 'safetyContain', targetBall: tgt.number});
+                            }
+                        }
+                    }
+                }
+                // 3) Soft Touch-Pack / Roll-Up Safety (stops cue dead on/behind the pack)
+                if (soi === 0 && dt < 4) {
+                    var rollBaseP = clamp(maxP * (d / 285), maxP * 0.08, maxP * 0.26);
+                    var rollScales = [0.0, 0.36, -0.36, 0.62, -0.62];
+                    for (var rs = 0; rs < rollScales.length; rs++) {
+                        var rAimX = tgt.position.x + px * rollScales[rs] * sep;
+                        var rAimY = tgt.position.y + py * rollScales[rs] * sep;
+                        if (segmentBlocked(sOrig.x, sOrig.y, rAimX, rAimY, allBalls, tgt, cue, cueR * 0.95, 0.98)) {
+                            continue;
+                        }
+                        var rAng = Math.atan2(rAimY - sOrig.y, rAimX - sOrig.x);
+                        addCand(rollupList, seen, sOrig, rAng, rollBaseP, 0, 0.25 * ms, maxP, {intent: 'safetyRollup', targetBall: tgt.number});
+                        addCand(rollupList, seen, sOrig, rAng, clamp(rollBaseP * 1.32, maxP * 0.11, maxP * 0.34), 0, 0, maxP, {intent: 'safetyRollup', targetBall: tgt.number});
                     }
                 }
             }
@@ -2352,63 +2756,73 @@
                         continue;
                     }
                     var kAng = Math.atan2(kAimY - origin.y, kAimX - origin.x);
-                    addCand(list, seen, origin, kAng, clamp(estP * 0.90, maxP * 0.08, maxP * 0.48), 0, 0, maxP, {intent: 'snookerHide', targetBall: hTgt.number});
-                    addCand(list, seen, origin, kAng, clamp(estP * 1.18, maxP * 0.12, maxP * 0.62), 0, -0.30 * ms, maxP, {intent: 'snookerHide', targetBall: hTgt.number});
+                    addCand(hideList, seen, origin, kAng, clamp(estP * 0.90, maxP * 0.08, maxP * 0.48), 0, 0, maxP, {intent: 'snookerHide', targetBall: hTgt.number});
+                    addCand(hideList, seen, origin, kAng, clamp(estP * 1.18, maxP * 0.12, maxP * 0.62), 0, -0.30 * ms, maxP, {intent: 'snookerHide', targetBall: hTgt.number});
                 }
             }
         }
 
-        if (list.length >= 24) {
-            return list;
-        }
-
-        // Snookered or sparse edge-clips: 1-Rail Geometric Mirror Kicks
-        var wallL = bounds.left + cueR;
-        var wallR = bounds.right - cueR;
-        var wallT = bounds.top + cueR;
-        var wallB = bounds.bottom - cueR;
-        var kickPowers = [maxP * 0.38, maxP * 0.54, maxP * 0.70, maxP * 0.86];
-        for (var kt = 0; kt < legalTargets.length && kt < 8; kt++) {
-            var kBall = legalTargets[kt];
-            var kx = kBall.position.x;
-            var ky = kBall.position.y;
-            var mirrors = [
-                {x: kx, y: 2 * wallT - ky, railX: null, railY: wallT},
-                {x: kx, y: 2 * wallB - ky, railX: null, railY: wallB},
-                {x: 2 * wallL - kx, y: ky, railX: wallL, railY: null},
-                {x: 2 * wallR - kx, y: ky, railX: wallR, railY: null}
-            ];
-            var kickOffsets = [0, -0.045, 0.045, -0.09, 0.09];
-            for (var m = 0; m < mirrors.length; m++) {
-                var mr = mirrors[m];
-                var bp = railHitPoint(origin.x, origin.y, mr.x, mr.y, mr, bounds, cueR);
-                if (!bp) { continue; }
-                if (segmentBlocked(origin.x, origin.y, bp.x, bp.y, allBalls, cue, null, cueR * 0.90)) { continue; }
-                var baseAng = Math.atan2(bp.y - origin.y, bp.x - origin.x);
-                for (var ko = 0; ko < kickOffsets.length; ko++) {
-                    var kAng = baseAng + kickOffsets[ko];
-                    for (var kp = 0; kp < kickPowers.length; kp++) {
-                        addCand(list, seen, origin, kAng, kickPowers[kp], 0, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
-                        if (ko === 0 && (kp === 1 || kp === 2)) {
-                            addCand(list, seen, origin, kAng, kickPowers[kp], 0.55 * ms, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
-                            addCand(list, seen, origin, kAng, kickPowers[kp], -0.55 * ms, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
+        var baseSafeCount = containList.length + rollupList.length + hideList.length + thinList.length;
+        if (baseSafeCount < 24) {
+            // Snookered or sparse edge-clips: 1-Rail Geometric Mirror Kicks
+            var wallL = bounds.left + cueR;
+            var wallR = bounds.right - cueR;
+            var wallT = bounds.top + cueR;
+            var wallB = bounds.bottom - cueR;
+            var kickPowers = [maxP * 0.38, maxP * 0.54, maxP * 0.70, maxP * 0.86];
+            for (var kt = 0; kt < legalTargets.length && kt < 8; kt++) {
+                var kBall = legalTargets[kt];
+                var kx = kBall.position.x;
+                var ky = kBall.position.y;
+                var mirrors = [
+                    {x: kx, y: 2 * wallT - ky, railX: null, railY: wallT},
+                    {x: kx, y: 2 * wallB - ky, railX: null, railY: wallB},
+                    {x: 2 * wallL - kx, y: ky, railX: wallL, railY: null},
+                    {x: 2 * wallR - kx, y: ky, railX: wallR, railY: null}
+                ];
+                var kickOffsets = [0, -0.045, 0.045, -0.09, 0.09];
+                for (var m = 0; m < mirrors.length; m++) {
+                    var mr = mirrors[m];
+                    var bp = railHitPoint(origin.x, origin.y, mr.x, mr.y, mr, bounds, cueR);
+                    if (!bp) { continue; }
+                    if (segmentBlocked(origin.x, origin.y, bp.x, bp.y, allBalls, cue, null, cueR * 0.90)) { continue; }
+                    var baseAng = Math.atan2(bp.y - origin.y, bp.x - origin.x);
+                    for (var ko = 0; ko < kickOffsets.length; ko++) {
+                        var kAng2 = baseAng + kickOffsets[ko];
+                        for (var kp = 0; kp < kickPowers.length; kp++) {
+                            addCand(kickList, seen, origin, kAng2, kickPowers[kp], 0, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
+                            if (ko === 0 && (kp === 1 || kp === 2)) {
+                                addCand(kickList, seen, origin, kAng2, kickPowers[kp], 0.55 * ms, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
+                                addCand(kickList, seen, origin, kAng2, kickPowers[kp], -0.55 * ms, 0, maxP, {intent: 'kickEscape', targetBall: kBall.number});
+                            }
                         }
                     }
                 }
             }
-        }
-        // Fallback 2-rail escape sweep if 1-rail candidates are sparse
-        if (list.length < 18) {
-            for (var deg = 0; deg < 360; deg += 5) {
-                var rAng = (deg * Math.PI) / 180;
-                addCand(list, seen, origin, rAng, maxP * 0.44, 0, 0, maxP, {intent: 'kickEscape', targetBall: legalTargets[0].number});
-                addCand(list, seen, origin, rAng, maxP * 0.58, 0, 0, maxP, {intent: 'kickEscape', targetBall: legalTargets[0].number});
+            // Fallback 2-rail escape sweep if 1-rail candidates are sparse
+            if (baseSafeCount + kickList.length < 18) {
+                for (var deg = 0; deg < 360; deg += 5) {
+                    var rAng = (deg * Math.PI) / 180;
+                    addCand(kickList, seen, origin, rAng, maxP * 0.44, 0, 0, maxP, {intent: 'kickEscape', targetBall: legalTargets[0].number});
+                    addCand(kickList, seen, origin, rAng, maxP * 0.58, 0, 0, maxP, {intent: 'kickEscape', targetBall: legalTargets[0].number});
+                }
             }
+        }
+
+        // Interleave safety families so async deadlines evaluate contain, rollup, snookerHide, thin, and kickEscape evenly
+        var ci3 = 0, ri3 = 0, hi3 = 0, ti3 = 0, ki3 = 0;
+        while (ci3 < containList.length || ri3 < rollupList.length || hi3 < hideList.length || ti3 < thinList.length || ki3 < kickList.length) {
+            for (var n1 = 0; n1 < 3 && ci3 < containList.length; n1++) { list.push(containList[ci3++]); }
+            for (var n2 = 0; n2 < 2 && ri3 < rollupList.length; n2++) { list.push(rollupList[ri3++]); }
+            for (var n3 = 0; n3 < 2 && hi3 < hideList.length; n3++) { list.push(hideList[hi3++]); }
+            for (var n4 = 0; n4 < 3 && ti3 < thinList.length; n4++) { list.push(thinList[ti3++]); }
+            for (var n5 = 0; n5 < 3 && ki3 < kickList.length; n5++) { list.push(kickList[ki3++]); }
         }
         return list;
     }
 
     function evaluateSafetyCandidate(info, cand, simRes, bounds, pocketTargets, packMeta) {
+        if (!simRes || simRes.earlyInvalid) { return null; }
         var sr = simRes.sr;
         if (!sr || !sr.firstCollision || simRes.cuePotted || simRes.stillMoving) { return null; }
         if (simRes.pottedReds.length > 0 || simRes.pottedColors.length > 0) { return null; }
@@ -2426,8 +2840,16 @@
             if (isSnookerRed(b)) { simReds.push(b); }
             else if (isSnookerColor(b)) { simColorsByNum[b.number] = b; }
         }
-        var oppTargets = simReds.length > 0 ? simReds :
-            (simColorsByNum[info.targetColorNum] ? [simColorsByNum[info.targetColorNum]] : []);
+        var oppTargets = [];
+        if (simReds.length > 0) {
+            oppTargets = simReds;
+        } else if (info.phase === 'endgameColor' && simColorsByNum[info.targetColorNum]) {
+            oppTargets = [simColorsByNum[info.targetColorNum]];
+        } else {
+            for (var lc = 2; lc <= 7; lc++) {
+                if (simColorsByNum[lc]) { oppTargets = [simColorsByNum[lc]]; break; }
+            }
+        }
         var shadow = evaluateSnookerShadow(simRes.cueX, simRes.cueY, oppTargets, simRes.simBalls, simRes.cueClone, cueR);
         var threat = evaluateOpponentThreat(simRes.cueX, simRes.cueY, oppTargets, simRes.simBalls, simRes.cueClone, pocketTargets, bounds, cueR);
         var snookeredOpp = shadow.fullSnooker;
@@ -2441,12 +2863,18 @@
         }
 
         var newlyOpenedReds = 0;
+        var hangingMovedRed = 0;
         for (var r = 0; r < simReds.length; r++) {
             var srBall = simReds[r];
             var uid = ballUid(srBall, -1);
-            if (!packMeta.openRedUids[uid]) {
+            var ipR = simRes.initPos && simRes.initPos[uid];
+            var movedDistSq = ipR ? ((srBall.position.x - ipR.x) * (srBall.position.x - ipR.x) + (srBall.position.y - ipR.y) * (srBall.position.y - ipR.y)) : 0;
+            if (!packMeta.openRedUids[uid] || movedDistSq > 64) {
                 var st = countBallOpenPockets(srBall, simRes.cueClone, simRes.simBalls, pocketTargets, bounds, cueR);
-                if (st.openCount > 0) { newlyOpenedReds++; }
+                if (st.openCount > 0) {
+                    if (!packMeta.openRedUids[uid]) { newlyOpenedReds++; }
+                    if (st.bestDist < 42) { hangingMovedRed++; }
+                }
             }
         }
 
@@ -2455,15 +2883,25 @@
         if (smashed) {
             score -= 120000;
         }
-        score -= Math.max(0, simRes.movedBallsCount - 1) * 650;
+        if (newlyOpenedReds > 0) {
+            score -= newlyOpenedReds * 2600;
+        }
+        if (hangingMovedRed > 0) {
+            score -= hangingMovedRed * 3400;
+        }
+        score -= Math.max(0, simRes.movedBallsCount - 1) * PARAMS.safetyMovedBallPenalty;
         if (threat.potCount > 0) {
-            score -= 18000 + threat.potCount * 3000 + Math.max(0, threat.bestScore) * 2.5;
+            score -= PARAMS.safetyThreatBasePenalty + threat.potCount * PARAMS.safetyThreatPerPotPenalty + Math.max(0, threat.bestScore) * 2.8;
+            if (threat.bestScore >= 1100) { score -= 4500; }
         } else if (!smashed) {
-            score += 2400;
+            score += PARAMS.safetyNoThreatBonus;
+            if (simReds.length > 0 && simRes.cueX < bounds.left + cueR + 12) {
+                score += 650;
+            }
         }
         if (snookeredOpp) {
             if (!smashed) {
-                score += 9500;
+                score += PARAMS.safetySnookerBonus;
                 if (shadow.minBlockerDist < 32) {
                     score += (32 - shadow.minBlockerDist) * 45;
                 }
@@ -2479,15 +2917,36 @@
                 }
             }
         } else {
-            score -= shadow.exposedCount * 550;
+            score -= shadow.exposedCount * PARAMS.safetyExposedRedPenalty;
         }
 
-        if (simReds.length > 0 && simRes.cueX < -72) { score += 900; }
+        if (simReds.length > 0 && simRes.cueX < -72) { score += PARAMS.safetyBaulkBonus; }
         if (simRes.cueX < bounds.left + cueR + 6.5 || simRes.cueY < bounds.top + cueR + 6.5 || simRes.cueY > bounds.bottom - cueR - 6.5) {
-            score += 320;
+            score += PARAMS.safetyRailBonus;
         }
-        score += Math.min(180, minDistOpp) * 2.2;
+        score += Math.min(180, minDistOpp) * PARAMS.safetyDistWeight;
         score -= isPointNearRailOrJaw(simRes.cueX, simRes.cueY, bounds, pocketTargets, cueR);
+        if (VALUE_MODEL && !info.isPractice && PARAMS.valueNetWeight !== 0 && !smashed) {
+            var oppPhaseS = simReds.length > 0 ? 'red' : 'endgameColor';
+            var oppTgtS = simReds.length > 0 ? -1 : (info.phase === 'freeColor' ? 2 : info.targetColorNum);
+            var safeFeats = extractBoardFeaturesFromBalls(simRes.simBalls, info.ctx.table, simRes.cueClone, {
+                phase: oppPhaseS,
+                targetColorNum: oppTgtS,
+                myScore: info.oppScore || 0,
+                oppScore: info.myScore || 0,
+                myBreak: 0,
+                isBallInHand: false,
+                lockedPockets: info.lockedPockets
+            });
+            var oppWinProb = evalValueModel(safeFeats, VALUE_MODEL);
+            var blendS = clamp(PARAMS.valueNetBlend, 0, 1);
+            var nnScoreSafe = (0.5 - oppWinProb) * PARAMS.valueNetWeight * blendS;
+            if (threat.potCount === 0) {
+                score += nnScoreSafe;
+            } else if (nnScoreSafe < 0) {
+                score += nnScoreSafe;
+            }
+        }
 
         return {
             ok: true,
@@ -2516,18 +2975,76 @@
         };
     }
 
+    function isCorridorFoul(info, sRes) {
+        if (!sRes || sRes.earlyInvalid || sRes.cuePotted || !sRes.sr || !sRes.sr.firstCollision) { return true; }
+        var fcN = sRes.sr.firstCollision.number;
+        if (info.phase === 'red') { return fcN !== 1 || sRes.pottedColors.length > 0; }
+        if (info.phase === 'freeColor') {
+            return fcN < 2 || fcN > 7 || sRes.pottedReds.length > 0 ||
+                (sRes.pottedColors.length > 0 && (sRes.pottedColors.length !== 1 || sRes.pottedColors[0].number !== fcN));
+        }
+        return fcN !== info.targetColorNum || sRes.pottedReds.length > 0 ||
+            (sRes.pottedColors.length > 0 && (sRes.pottedColors.length !== 1 || sRes.pottedColors[0].number !== info.targetColorNum));
+    }
+
+    function evalInnerCorridor(info, ev0, bounds, pocketTargets, packMeta, sharedSim) {
+        var ctx = info.ctx;
+        var simOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: false};
+        var eps = 0.00095;
+        var cM = {
+            cueX: ev0.cueX, cueY: ev0.cueY, moveCue: ev0.moveCue,
+            angle: ev0.angle - eps, power: ev0.power, englishX: ev0.englishX, englishY: ev0.englishY,
+            intent: ev0.intent, targetBall: ev0.pottedBallNum, targetPocket: ev0.nominatePocketIndex
+        };
+        var cP = {
+            cueX: ev0.cueX, cueY: ev0.cueY, moveCue: ev0.moveCue,
+            angle: ev0.angle + eps, power: ev0.power, englishX: ev0.englishX, englishY: ev0.englishY,
+            intent: ev0.intent, targetBall: ev0.pottedBallNum, targetPocket: ev0.nominatePocketIndex
+        };
+        var rM = runSnookerSim(ctx, cM, bounds, sharedSim, simOpts);
+        var eM = evaluatePotCandidate(info, cM, rM, bounds, pocketTargets, packMeta);
+        var rP = runSnookerSim(ctx, cP, bounds, sharedSim, simOpts);
+        var eP = evaluatePotCandidate(info, cP, rP, bounds, pocketTargets, packMeta);
+        if (eM && eP) {
+            return 0.64 * ev0.score + 0.18 * eM.score + 0.18 * eP.score;
+        }
+        if (eM || eP) {
+            var eOk = eM || eP;
+            var rFail = eM ? rP : rM;
+            var pen1 = isCorridorFoul(info, rFail) ? 2600 : 850;
+            return 0.82 * ev0.score + 0.18 * eOk.score - pen1;
+        }
+        var pen2 = (isCorridorFoul(info, rM) || isCorridorFoul(info, rP)) ? 3000 : 1150;
+        return ev0.score - pen2;
+    }
+
     function refineBestOffensive(info, topList, bounds, pocketTargets, packMeta, sharedSim) {
         var ctx = info.ctx;
         var maxP = ctx.maxPower;
         var ms = ctx.maxSpin || 1;
+        var simOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: false};
         var best = topList[0];
+        var bestRobust = evalInnerCorridor(info, best, bounds, pocketTargets, packMeta, sharedSim);
+        var pool = [best];
+        for (var s = 1; s < topList.length && s < 4; s++) {
+            var candEv = topList[s];
+            if (best.posScore >= 0 && candEv.posScore < 0) { continue; }
+            pool.push(candEv);
+            var cRobust = evalInnerCorridor(info, candEv, bounds, pocketTargets, packMeta, sharedSim);
+            if (cRobust > bestRobust) {
+                bestRobust = cRobust;
+                best = candEv;
+            }
+        }
         var seen = {};
-        for (var i = 0; i < topList.length && i < 3; i++) {
-            var seed = topList[i];
+        for (var i = 0; i < pool.length && i < 3; i++) {
+            var seed = pool[i];
             var origin = {x: seed.cueX, y: seed.cueY, moveCue: seed.moveCue};
             var perts = [
-                [0.0018, 1.0, 0, 0],
-                [-0.0018, 1.0, 0, 0],
+                [0.0005, 1.0, 0, 0],
+                [-0.0005, 1.0, 0, 0],
+                [0.0011, 1.0, 0, 0],
+                [-0.0011, 1.0, 0, 0],
                 [0, 0.93, 0, 0],
                 [0, 1.07, 0, 0],
                 [0, 1.0, 0, 0.22 * ms],
@@ -2552,10 +3069,115 @@
                 var key = Math.round(cand.angle * 10000) + '|' + Math.round(cand.power) + '|' + Math.round(cand.englishX * 20) + '|' + Math.round(cand.englishY * 20);
                 if (seen[key]) { continue; }
                 seen[key] = true;
-                var simRes = runSnookerSim(ctx, cand, bounds, sharedSim);
+                var simRes = runSnookerSim(ctx, cand, bounds, sharedSim, simOpts);
                 var ev = evaluatePotCandidate(info, cand, simRes, bounds, pocketTargets, packMeta);
-                if (ev && ev.score > best.score) {
+                if (!ev) { continue; }
+                if (best.shotStyle !== 'bank' && ev.shotStyle === 'bank') { continue; }
+                if (best.posScore >= 0 && ev.posScore < 0) { continue; }
+                if (ev.score > best.score - 220) {
+                    var pRobust = evalInnerCorridor(info, ev, bounds, pocketTargets, packMeta, sharedSim);
+                    if (pRobust > bestRobust + 8) {
+                        best = ev;
+                        bestRobust = pRobust;
+                    }
+                }
+            }
+        }
+        return best;
+    }
+
+    function evalSafetyCorridor(info, ev0, bounds, pocketTargets, packMeta, sharedSim) {
+        var ctx = info.ctx;
+        var maxP = ctx.maxPower;
+        var simOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: true};
+        var probes = [
+            [-0.0022, 1.0],
+            [0.0022, 1.0],
+            [0, 0.955],
+            [0, 1.045]
+        ];
+        var sum = 0;
+        for (var j = 0; j < probes.length; j++) {
+            var pCand = {
+                cueX: ev0.cueX,
+                cueY: ev0.cueY,
+                moveCue: ev0.moveCue,
+                angle: ev0.angle + probes[j][0],
+                power: clamp(ev0.power * probes[j][1], Math.max(18, maxP * 0.06), maxP),
+                englishX: ev0.englishX,
+                englishY: ev0.englishY,
+                intent: ev0.intent,
+                targetBall: ev0.firstTargetNumber
+            };
+            var pRes = runSnookerSim(ctx, pCand, bounds, sharedSim, simOpts);
+            var pEv = evaluateSafetyCandidate(info, pCand, pRes, bounds, pocketTargets, packMeta);
+            if (pEv) {
+                sum += pEv.score;
+            } else {
+                sum += ev0.score - 36000;
+            }
+        }
+        return 0.36 * ev0.score + 0.16 * sum;
+    }
+
+    function refineBestSafety(info, validSafes, bounds, pocketTargets, packMeta, sharedSim) {
+        if (!validSafes || !validSafes.length) { return null; }
+        validSafes.sort(function (a, b) { return b.score - a.score; });
+        var seeds = [];
+        var seenIntent = {};
+        for (var i = 0; i < validSafes.length && seeds.length < 5; i++) {
+            seeds.push(validSafes[i]);
+            seenIntent[validSafes[i].intent] = true;
+        }
+        for (var j = 5; j < validSafes.length && seeds.length < 8; j++) {
+            var sIt = validSafes[j];
+            if ((sIt.intent === 'safetyContain' || sIt.intent === 'safetyRollup' || sIt.intent === 'snookerHide') && !seenIntent[sIt.intent]) {
+                seeds.push(sIt);
+                seenIntent[sIt.intent] = true;
+            }
+        }
+        var best = seeds[0];
+        var bestRobust = evalSafetyCorridor(info, best, bounds, pocketTargets, packMeta, sharedSim);
+        for (var si = 1; si < seeds.length; si++) {
+            var rSc = evalSafetyCorridor(info, seeds[si], bounds, pocketTargets, packMeta, sharedSim);
+            if (rSc > bestRobust) {
+                bestRobust = rSc;
+                best = seeds[si];
+            }
+        }
+        var ctx = info.ctx;
+        var maxP = ctx.maxPower;
+        var ms = ctx.maxSpin || 1;
+        var simOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: true};
+        var perts = [
+            [-0.0008, 1.0, 0],
+            [0.0008, 1.0, 0],
+            [0, 0.94, 0],
+            [0, 1.06, 0],
+            [0, 1.0, 0.22 * ms],
+            [0, 1.0, -0.22 * ms]
+        ];
+        var origin = {x: best.cueX, y: best.cueY, moveCue: best.moveCue};
+        for (var p = 0; p < perts.length; p++) {
+            var pt = perts[p];
+            var cand = {
+                cueX: origin.x,
+                cueY: origin.y,
+                moveCue: origin.moveCue,
+                angle: best.angle + pt[0],
+                power: clamp(best.power * pt[1], Math.max(18, maxP * 0.06), maxP),
+                englishX: best.englishX,
+                englishY: bs().clampSpin(best.englishY + pt[2], ms),
+                intent: best.intent,
+                targetBall: best.firstTargetNumber
+            };
+            var simRes = runSnookerSim(ctx, cand, bounds, sharedSim, simOpts);
+            var ev = evaluateSafetyCandidate(info, cand, simRes, bounds, pocketTargets, packMeta);
+            if (ev && ev.score > best.score - 2500) {
+                var pRob = evalSafetyCorridor(info, ev, bounds, pocketTargets, packMeta, sharedSim);
+                if (pRob > bestRobust + 20) {
                     best = ev;
+                    bestRobust = pRob;
                 }
             }
         }
@@ -2587,30 +3209,37 @@
             allBalls, pocketTargets, bounds);
         var offCands = buildOffensiveCandidates(info, origins, allBalls, pocketTargets, bounds, packMeta);
         var sharedSim = createFastSnookerSim(ctx.table, bounds);
-        var validPots = [];
+        var nonBankPots = [];
+        var bankPots = [];
         var fallbackMultiReds = [];
+        var offSimOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: false};
         for (var i = 0; i < offCands.length; i++) {
-            var simRes = runSnookerSim(ctx, offCands[i], bounds, sharedSim);
+            if (offCands[i].intent === 'bank' && nonBankPots.length > 0) { break; }
+            var simRes = runSnookerSim(ctx, offCands[i], bounds, sharedSim, offSimOpts);
             var ev = evaluatePotCandidate(info, offCands[i], simRes, bounds, pocketTargets, packMeta, fallbackMultiReds);
-            if (ev) { validPots.push(ev); }
+            if (ev) {
+                if (offCands[i].intent === 'bank' || ev.shotStyle === 'bank') { bankPots.push(ev); }
+                else { nonBankPots.push(ev); }
+            }
         }
+        var validPots = nonBankPots.length > 0 ? nonBankPots : bankPots;
         validPots.sort(function (a, b) { return b.score - a.score; });
 
-        if (validPots.length > 0 && !(validPots[0].score < -1500 && info.myBreak === 0)) {
+        if (validPots.length > 0 && !(validPots[0].score < PARAMS.offenseRejectFloor && info.myBreak === 0)) {
             var bestPot = refineBestOffensive(info, validPots, bounds, pocketTargets, packMeta, sharedSim);
-            bestPot.fastClock = info.consecutiveShots >= 3;
+            bestPot.fastClock = !info.isPractice && info.consecutiveShots >= 3;
             return bestPot;
         }
 
-        var safeCands = buildSafetyCandidates(info, allBalls, bounds);
-        var bestSafe = null;
+        var safeCands = buildSafetyCandidates(info, allBalls, bounds, pocketTargets);
+        var safeSimOpts = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: true};
+        var validSafes = [];
         for (var s = 0; s < safeCands.length; s++) {
-            var sRes = runSnookerSim(ctx, safeCands[s], bounds, sharedSim);
+            var sRes = runSnookerSim(ctx, safeCands[s], bounds, sharedSim, safeSimOpts);
             var sEv = evaluateSafetyCandidate(info, safeCands[s], sRes, bounds, pocketTargets, packMeta);
-            if (sEv && (!bestSafe || sEv.score > bestSafe.score)) {
-                bestSafe = sEv;
-            }
+            if (sEv) { validSafes.push(sEv); }
         }
+        var bestSafe = refineBestSafety(info, validSafes, bounds, pocketTargets, packMeta, sharedSim);
         if (!bestSafe) {
             var sweepOrigin = {x: ctx.cue.position.x, y: ctx.cue.position.y, moveCue: false};
             var sweepSeen = {};
@@ -2622,7 +3251,7 @@
                 addCand(sweepList, sweepSeen, sweepOrigin, rAng, ctx.maxPower * 0.74, 0, 0, ctx.maxPower, {intent: 'kickEscape', targetBall: sweepTgt});
             }
             for (var sw = 0; sw < sweepList.length; sw++) {
-                var swRes = runSnookerSim(ctx, sweepList[sw], bounds, sharedSim);
+                var swRes = runSnookerSim(ctx, sweepList[sw], bounds, sharedSim, safeSimOpts);
                 var swEv = evaluateSafetyCandidate(info, sweepList[sw], swRes, bounds, pocketTargets, packMeta);
                 if (swEv && (!bestSafe || swEv.score > bestSafe.score)) {
                     bestSafe = swEv;
@@ -2630,16 +3259,16 @@
             }
         }
         if (bestSafe) {
-            bestSafe.fastClock = info.consecutiveShots >= 3;
+            bestSafe.fastClock = !info.isPractice && info.consecutiveShots >= 3;
             return bestSafe;
         }
         if (validPots.length > 0) {
-            validPots[0].fastClock = info.consecutiveShots >= 3;
+            validPots[0].fastClock = !info.isPractice && info.consecutiveShots >= 3;
             return validPots[0];
         }
         if (fallbackMultiReds.length > 0) {
             fallbackMultiReds.sort(function (a, b) { return b.score - a.score; });
-            fallbackMultiReds[0].fastClock = info.consecutiveShots >= 3;
+            fallbackMultiReds[0].fastClock = !info.isPractice && info.consecutiveShots >= 3;
             return fallbackMultiReds[0];
         }
         return {ok: false, error: '未找到合法斯诺克击球路线'};
@@ -2664,6 +3293,7 @@
                 var brk = solveBreak(info, bounds, pocketTargets, allBalls);
                 if (brk) {
                     brk.fastClock = false;
+                    brk.solveMs = Math.max(0, nowMs() - startedAt);
                     if (typeof callbacks.onDone === 'function') { callbacks.onDone(brk); }
                     return;
                 }
@@ -2685,22 +3315,29 @@
             (info.phase === 'freeColor' ? info.colors : [info.colorsByNum[info.targetColorNum]]),
             allBalls, pocketTargets, bounds);
         var offCands = buildOffensiveCandidates(info, origins, allBalls, pocketTargets, bounds, packMeta);
+        var nonBankPots = [];
+        var bankPots = [];
         var validPots = [];
         var fallbackMultiReds = [];
         var stage = offCands.length > 0 ? 'offense' : 'safety';
-        var safeCands = stage === 'safety' ? buildSafetyCandidates(info, allBalls, bounds) : null;
+        var safeCands = stage === 'safety' ? buildSafetyCandidates(info, allBalls, bounds, pocketTargets) : null;
+        var validSafes = [];
         var bestSafe = null;
         var idx = 0;
 
         function finish(res) {
             if (cancelled) { return; }
             if (res && res.ok) {
-                res.fastClock = info.consecutiveShots >= 3;
+                res.fastClock = !info.isPractice && info.consecutiveShots >= 3;
+                res.solveMs = Math.max(0, nowMs() - startedAt);
             }
             if (typeof callbacks.onDone === 'function') {
                 callbacks.onDone(res);
             }
         }
+
+        var offSimOptsAsync = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: false};
+        var safeSimOptsAsync = {phase: info.phase, targetColorNum: info.targetColorNum, forbidPots: true};
 
         function stepChunk() {
             timer = null;
@@ -2709,31 +3346,42 @@
                 var end = idx + 16;
                 if (stage === 'offense') {
                     for (; idx < offCands.length && idx < end; idx++) {
-                        if (nowMs() - startedAt > deadlineMs && validPots.length > 0) {
+                        if (offCands[idx].intent === 'bank' && nonBankPots.length > 0) {
                             idx = offCands.length;
                             break;
                         }
-                        var sRes = runSnookerSim(ctx, offCands[idx], bounds, sharedSim);
+                        if (nowMs() - startedAt > deadlineMs &&
+                            (nonBankPots.length > 0 || (offCands[idx].intent === 'bank' && bankPots.length > 0))) {
+                            idx = offCands.length;
+                            break;
+                        }
+                        var sRes = runSnookerSim(ctx, offCands[idx], bounds, sharedSim, offSimOptsAsync);
                         var ev = evaluatePotCandidate(info, offCands[idx], sRes, bounds, pocketTargets, packMeta, fallbackMultiReds);
-                        if (ev) { validPots.push(ev); }
+                        if (ev) {
+                            if (offCands[idx].intent === 'bank' || ev.shotStyle === 'bank') { bankPots.push(ev); }
+                            else { nonBankPots.push(ev); }
+                        }
                     }
                     if (typeof callbacks.onProgress === 'function') {
-                        validPots.sort(function (a, b) { return b.score - a.score; });
-                        callbacks.onProgress(idx, Math.max(1, offCands.length), validPots[0] || null);
+                        var progList = nonBankPots.length > 0 ? nonBankPots : bankPots;
+                        progList.sort(function (a, b) { return b.score - a.score; });
+                        callbacks.onProgress(idx, Math.max(1, offCands.length), progList[0] || null);
                     }
                     if (idx < offCands.length) {
                         timer = root.setTimeout(stepChunk, 0);
                         return;
                     }
+                    validPots = nonBankPots.length > 0 ? nonBankPots : bankPots;
                     validPots.sort(function (a, b) { return b.score - a.score; });
-                    if (validPots.length > 0 && !(validPots[0].score < -1500 && info.myBreak === 0)) {
+                    if (validPots.length > 0 && !(validPots[0].score < PARAMS.offenseRejectFloor && info.myBreak === 0)) {
                         var bestPot = (nowMs() - startedAt < deadlineMs) ?
                             refineBestOffensive(info, validPots, bounds, pocketTargets, packMeta, sharedSim) : validPots[0];
                         finish(bestPot);
                         return;
                     }
                     stage = 'safety';
-                    safeCands = buildSafetyCandidates(info, allBalls, bounds);
+                    safeCands = buildSafetyCandidates(info, allBalls, bounds, pocketTargets);
+                    validSafes = [];
                     idx = 0;
                     if (!safeCands.length) {
                         if (!validPots.length && fallbackMultiReds.length > 0) {
@@ -2753,10 +3401,13 @@
                         idx = safeCands.length;
                         break;
                     }
-                    var sfRes = runSnookerSim(ctx, safeCands[idx], bounds, sharedSim);
+                    var sfRes = runSnookerSim(ctx, safeCands[idx], bounds, sharedSim, safeSimOptsAsync);
                     var sfEv = evaluateSafetyCandidate(info, safeCands[idx], sfRes, bounds, pocketTargets, packMeta);
-                    if (sfEv && (!bestSafe || sfEv.score > bestSafe.score)) {
-                        bestSafe = sfEv;
+                    if (sfEv) {
+                        validSafes.push(sfEv);
+                        if (!bestSafe || sfEv.score > bestSafe.score) {
+                            bestSafe = sfEv;
+                        }
                     }
                 }
                 if (typeof callbacks.onProgress === 'function') {
@@ -2765,6 +3416,11 @@
                 if (idx < safeCands.length) {
                     timer = root.setTimeout(stepChunk, 0);
                     return;
+                }
+                if (validSafes.length > 0) {
+                    var refinedSafe = (nowMs() - startedAt < deadlineMs + 450) ?
+                        refineBestSafety(info, validSafes, bounds, pocketTargets, packMeta, sharedSim) : bestSafe;
+                    if (refinedSafe) { bestSafe = refinedSafe; }
                 }
                 if (bestSafe) {
                     finish(bestSafe);
@@ -2782,7 +3438,7 @@
                     }
                     for (var sw2 = 0; sw2 < swList.length; sw2++) {
                         if (nowMs() - startedAt > deadlineMs && bestSafe) { break; }
-                        var swRes2 = runSnookerSim(ctx, swList[sw2], bounds, sharedSim);
+                        var swRes2 = runSnookerSim(ctx, swList[sw2], bounds, sharedSim, safeSimOptsAsync);
                         var swEv2 = evaluateSafetyCandidate(info, swList[sw2], swRes2, bounds, pocketTargets, packMeta);
                         if (swEv2 && (!bestSafe || swEv2.score > bestSafe.score)) {
                             bestSafe = swEv2;
@@ -2878,7 +3534,9 @@
 
         if (shouldNominate && typeof rules.nominatePocket === 'function' && rules.m_nominatePocketIndex !== nomIdx) {
             try { rules.nominatePocket(nomIdx); } catch (ignored) {}
-            timer = root.setTimeout(fireAsync, NOMINATE_DELAY_MS);
+            var nomDelay = (solver && typeof solver.scaleDelayByShotSpeed === 'function') ?
+                solver.scaleDelayByShotSpeed(NOMINATE_DELAY_MS, 150) : NOMINATE_DELAY_MS;
+            timer = root.setTimeout(fireAsync, nomDelay);
         } else {
             fireAsync();
         }
@@ -2955,6 +3613,263 @@
         return '斯诺克[' + tag + ']：进' + ballLabel + kTag + nextLabel + ' · ' + res.powerPct + '%力' + styleTag;
     }
 
+    function extractBoardFeaturesFromBalls(balls, table, cueBall, stateOpts) {
+        stateOpts = stateOpts || {};
+        var inPlay = root.LogicalBall ? root.LogicalBall.nSTATE_IN_PLAY : 1;
+        var cueR = (cueBall && cueBall.radius) || DEFAULT_BALL_RADIUS;
+        var bounds = table && table.m_cTableCollisionBounds ? getBoundsRect(table.m_cTableCollisionBounds) : null;
+        var pocketTargets = table ? getSnookerPocketTargets(table, stateOpts.lockedPockets) : [];
+        var cx = cueBall && cueBall.position ? cueBall.position.x : 0;
+        var cy = cueBall && cueBall.position ? cueBall.position.y : 0;
+
+        var simBalls = [];
+        var reds = [];
+        var colors = [];
+        var colorsByNum = {};
+        var minColorNum = 99;
+        for (var i = 0; i < balls.length; i++) {
+            var b = balls[i];
+            if (!b || b === cueBall || b.number <= 0 || b.state !== inPlay) { continue; }
+            simBalls.push(b);
+            if (isSnookerRed(b)) {
+                reds.push(b);
+            } else if (isSnookerColor(b)) {
+                colors.push(b);
+                colorsByNum[b.number] = b;
+                if (b.number < minColorNum) { minColorNum = b.number; }
+            }
+        }
+
+        var phase = stateOpts.phase || (reds.length > 0 ? 'red' : 'endgameColor');
+        var targetColorNum = stateOpts.targetColorNum !== undefined ? stateOpts.targetColorNum :
+            (minColorNum < 99 ? minColorNum : -1);
+        var myScore = Number(stateOpts.myScore) || 0;
+        var oppScore = Number(stateOpts.oppScore) || 0;
+        var myBreak = Number(stateOpts.myBreak) || 0;
+        var isBallInHand = stateOpts.isBallInHand ? 1 : 0;
+
+        var endgameSum = 0;
+        if (reds.length > 0 || phase === 'freeColor') {
+            endgameSum = 27;
+        } else {
+            for (var ci = 0; ci < colors.length; ci++) {
+                endgameSum += colors[ci].number;
+            }
+        }
+        var pointsRem = reds.length * 8 + (phase === 'freeColor' ? 7 : 0) + endgameSum;
+        var scoreDiff = myScore - oppScore;
+        var myPastWinLine = scoreDiff > pointsRem ? 1 : 0;
+        var oppPastWinLine = (-scoreDiff) > pointsRem ? 1 : 0;
+
+        var openReds = 0;
+        var playableBlackReds = 0;
+        var clusteredReds = 0;
+        var redsBlockingBlack = 0;
+        var blackBall = colorsByNum[7] || null;
+        var bPos = blackBall ? blackBall.position : DEFAULT_COLOR_SPOTS[7];
+        for (var ri = 0; ri < reds.length; ri++) {
+            var rb = reds[ri];
+            var st = countBallOpenPockets(rb, null, simBalls, pocketTargets, bounds, cueR, 0);
+            var tight = isBallClustered(rb, simBalls, cueBall, PARAMS.clusterTightScale);
+            if (st.openCount > 0) {
+                openReds++;
+                if (rb.position.x > 22 && !tight) {
+                    playableBlackReds++;
+                }
+            }
+            if (st.openCount === 0 && isBallClustered(rb, simBalls, cueBall, PARAMS.clusterPackScale)) {
+                clusteredReds++;
+            }
+            var dbx = rb.position.x - bPos.x;
+            var dby = rb.position.y - bPos.y;
+            if (Math.sqrt(dbx * dbx + dby * dby) < 36 && rb.position.x > 70) {
+                redsBlockingBlack++;
+            }
+        }
+
+        var legalTargets = phase === 'endgameColor' ?
+            (colorsByNum[targetColorNum] ? [colorsByNum[targetColorNum]] : []) :
+            (phase === 'freeColor' ? colors : reds);
+        var clearLegalTargets = 0;
+        var bestTargetCos = 0;
+        var secondTargetCos = 0;
+        var bestTargetDist = 320;
+        var bestTargetScore = -2600;
+        var exposedLegal = 0;
+        for (var ti = 0; ti < legalTargets.length; ti++) {
+            var tb = legalTargets[ti];
+            if (!tb) { continue; }
+            if (canCueTouchBallAnyEdge(cx, cy, tb, simBalls, cueBall, cueR, 0.22)) {
+                exposedLegal++;
+            }
+            var potRes = scoreDirectPotFromPoint(cx, cy, tb, cueBall, simBalls, cueBall, pocketTargets, bounds, cueR, {minCosCut: 0.20});
+            if (potRes.pocketIndex >= 0) {
+                clearLegalTargets++;
+                if (potRes.cosCut > bestTargetCos) {
+                    secondTargetCos = bestTargetCos;
+                    bestTargetCos = potRes.cosCut;
+                } else if (potRes.cosCut > secondTargetCos) {
+                    secondTargetCos = potRes.cosCut;
+                }
+                if (potRes.score > bestTargetScore) {
+                    bestTargetScore = potRes.score;
+                    bestTargetDist = potRes.dist;
+                }
+            }
+        }
+        var canTouchLegal = exposedLegal > 0 ? 1 : 0;
+        var legalDenom = Math.max(1, legalTargets.length);
+
+        var blackOpen = 0;
+        var blackDirectFromCue = 0;
+        if (blackBall) {
+            var bkNoCue = countBallOpenPockets(blackBall, null, simBalls, pocketTargets, bounds, cueR, 0);
+            blackOpen = bkNoCue.openCount > 0 ? 1 : 0;
+            var bkFromCue = scoreDirectPotFromPoint(cx, cy, blackBall, cueBall, simBalls, cueBall, pocketTargets, bounds, cueR, {minCosCut: 0.25});
+            blackDirectFromCue = bkFromCue.pocketIndex >= 0 ? 1 : 0;
+        }
+        var pinkOrBlueOpen = 0;
+        if (colorsByNum[6]) {
+            if (countBallOpenPockets(colorsByNum[6], null, simBalls, pocketTargets, bounds, cueR, 0).openCount > 0) {
+                pinkOrBlueOpen = 1;
+            }
+        }
+        if (!pinkOrBlueOpen && colorsByNum[5]) {
+            if (countBallOpenPockets(colorsByNum[5], null, simBalls, pocketTargets, bounds, cueR, 0).openCount > 0) {
+                pinkOrBlueOpen = 1;
+            }
+        }
+        var baulkSpotsOk = 0;
+        for (var bc = 2; bc <= 4; bc++) {
+            var bcb = colorsByNum[bc];
+            var sp = DEFAULT_COLOR_SPOTS[bc];
+            if (bcb && sp) {
+                var sdx = bcb.position.x - sp.x;
+                var sdy = bcb.position.y - sp.y;
+                if (sdx * sdx + sdy * sdy < 4.0) { baulkSpotsOk++; }
+            }
+        }
+
+        var cueNearRail = 0;
+        if (bounds) {
+            var rm = cueR + 1.8;
+            if (cx <= bounds.left + rm || cx >= bounds.right - rm ||
+                cy <= bounds.top + rm || cy >= bounds.bottom - rm) {
+                cueNearRail = 1;
+            }
+        }
+        var cueNearJaw = 0;
+        var propsPockets = (table && table.m_cTableProperties && table.m_cTableProperties.pockets) || [];
+        var jawDist = ((table && table.m_cTableProperties && table.m_cTableProperties.pocketRadius) || 8) + 5.5;
+        for (var jp = 0; jp < propsPockets.length; jp++) {
+            var jdx = cx - propsPockets[jp].x;
+            var jdy = cy - propsPockets[jp].y;
+            if (jdx * jdx + jdy * jdy < jawDist * jawDist) {
+                cueNearJaw = 1;
+                break;
+            }
+        }
+
+        return [
+            Math.min(1, reds.length / 15),
+            Math.min(1, colors.length / 6),
+            clamp(scoreDiff / 60, -1, 1),
+            Math.min(1, pointsRem / 147),
+            clamp(scoreDiff / Math.max(27, pointsRem), -1, 1),
+            myPastWinLine,
+            oppPastWinLine,
+            Math.min(1, myBreak / 147),
+            phase === 'red' ? 1 : 0,
+            phase === 'freeColor' ? 1 : 0,
+            phase === 'endgameColor' ? 1 : 0,
+            isBallInHand,
+            Math.min(1, openReds / 15),
+            Math.min(1, playableBlackReds / 15),
+            Math.min(1, clusteredReds / 15),
+            Math.min(1, redsBlockingBlack / 15),
+            Math.min(1, clearLegalTargets / legalDenom),
+            clamp(bestTargetCos, 0, 1),
+            clamp(secondTargetCos, 0, 1),
+            Math.min(1, bestTargetDist / 320),
+            clamp(bestTargetScore / 2600, -1, 1),
+            canTouchLegal,
+            Math.min(1, exposedLegal / legalDenom),
+            blackOpen,
+            blackDirectFromCue,
+            pinkOrBlueOpen,
+            baulkSpotsOk / 3,
+            clamp(cx / 128.5, -1, 1),
+            Math.min(1, Math.abs(cy) / 63.5),
+            cx < -72 ? 1 : 0,
+            cueNearRail,
+            cueNearJaw
+        ];
+    }
+
+    function extractBoardFeatures(guide, overrides) {
+        var info = inspectTurn(guide);
+        if (!info || !info.ctx || !info.ctx.table || !info.ctx.cue) {
+            return null;
+        }
+        overrides = overrides || {};
+        return extractBoardFeaturesFromBalls(
+            info.ctx.table.m_cBalls || [],
+            info.ctx.table,
+            info.ctx.cue,
+            {
+                phase: overrides.phase !== undefined ? overrides.phase : info.phase,
+                targetColorNum: overrides.targetColorNum !== undefined ? overrides.targetColorNum : info.targetColorNum,
+                myScore: overrides.myScore !== undefined ? overrides.myScore : info.myScore,
+                oppScore: overrides.oppScore !== undefined ? overrides.oppScore : info.oppScore,
+                myBreak: overrides.myBreak !== undefined ? overrides.myBreak : info.myBreak,
+                isBallInHand: overrides.isBallInHand !== undefined ? !!overrides.isBallInHand : !!info.ctx.cueMovable,
+                lockedPockets: info.lockedPockets
+            }
+        );
+    }
+
+    function evalValueModel(features, model) {
+        model = model || VALUE_MODEL;
+        if (!model || !Array.isArray(model.layers) || !model.layers.length) {
+            return 0.5;
+        }
+        var x = features.slice();
+        if (Array.isArray(model.mean) && Array.isArray(model.std)) {
+            for (var n = 0; n < x.length; n++) {
+                var sd = model.std[n];
+                x[n] = (x[n] - (model.mean[n] || 0)) / (sd && sd > 1e-6 ? sd : 1);
+            }
+        }
+        for (var l = 0; l < model.layers.length; l++) {
+            var layer = model.layers[l];
+            var w = layer.w;
+            var b = layer.b;
+            var act = layer.activation || 'relu';
+            var outLen = b.length;
+            var next = new Array(outLen);
+            for (var j = 0; j < outLen; j++) {
+                var sum = b[j];
+                var row = w[j];
+                for (var i = 0; i < x.length; i++) {
+                    sum += row[i] * x[i];
+                }
+                if (act === 'relu') {
+                    next[j] = sum > 0 ? sum : 0;
+                } else if (act === 'tanh') {
+                    var ep = Math.exp(clamp(sum, -20, 20));
+                    var em = Math.exp(-clamp(sum, -20, 20));
+                    next[j] = (ep - em) / (ep + em);
+                } else if (act === 'sigmoid') {
+                    next[j] = 1 / (1 + Math.exp(-clamp(sum, -20, 20)));
+                } else {
+                    next[j] = sum;
+                }
+            }
+            x = next;
+        }
+        return clamp(x[0], 0, 1);
+    }
+
     function clear() {
         uiState.stepKey = '';
         uiState.stepSeenAt = 0;
@@ -2973,6 +3888,19 @@
         canCueTouchBallAnyEdge: canCueTouchBallAnyEdge,
         evaluateSnookerShadow: evaluateSnookerShadow,
         evaluateOpponentThreat: evaluateOpponentThreat,
+        analyzeSnookerTrajectory: analyzeSnookerTrajectory,
+        getParams: getParams,
+        getDefaultParams: getDefaultParams,
+        setParams: setParams,
+        resetParams: resetParams,
+        setStyleMode: setStyleMode,
+        getStyleMode: getStyleMode,
+        getStylePresets: getStylePresets,
+        setValueModel: setValueModel,
+        getValueModel: getValueModel,
+        extractBoardFeatures: extractBoardFeatures,
+        extractBoardFeaturesFromBalls: extractBoardFeaturesFromBalls,
+        evalValueModel: evalValueModel,
         clear: clear
     };
 }(window));

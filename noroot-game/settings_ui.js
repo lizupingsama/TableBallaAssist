@@ -3,8 +3,9 @@
     'use strict';
     var KEY = 'poolguide-embedded-settings-v1';
     var FIELDS = ['mode', 'length', 'factor', 'showSplit', 'bankPrediction', 'bankCount',
-        'firstHitPocket', 'snookerAllReds', 'eightBallAllButBlack', 'autoBreak', 'autoLagLeftRail',
-        'autoEightBall', 'autoEightStyle', 'autoRankMatch', 'autoWuJin', 'autoWuJinLoop', 'autoSnooker'];
+        'originalGuide', 'firstHitPocket', 'snookerAllReds', 'eightBallAllButBlack', 'autoBreak', 'autoNineBreak9', 'autoLagLeftRail',
+        'autoEightBall', 'autoEightStyle', 'autoShotSpeed', 'autoRankMatch', 'autoWuJin', 'autoWuJinLoop', 'autoSnooker',
+        'autoLuckBall'];
 
     function snapshot(settings) {
         var value = {};
@@ -14,6 +15,7 @@
     function valid(name, value) {
         if (name === 'mode') { return value === 'fixed' || value === 'multiply'; }
         if (name === 'autoEightStyle') { return value === 'steady' || value === 'aggressive'; }
+        if (name === 'autoShotSpeed') { return value === 'slow' || value === 'medium' || value === 'fast'; }
         if (name === 'length') { return typeof value === 'number' && isFinite(value) && value >= 10 && value <= 1500; }
         if (name === 'factor') { return typeof value === 'number' && isFinite(value) && value >= 1 && value <= 30; }
         if (name === 'bankCount') { return typeof value === 'number' && Math.floor(value) === value && value >= 1 && value <= 6; }
@@ -54,6 +56,14 @@
             persist();
             return result;
         };
+        if (typeof state.configureOriginalGuide === 'function') {
+            var originalGuideConfig = state.configureOriginalGuide;
+            state.configureOriginalGuide = function () {
+                var result = originalGuideConfig.apply(state, arguments);
+                persist();
+                return result;
+            };
+        }
         var pocket = state.configurePocket;
         state.configurePocket = function () {
             var result = pocket.apply(state, arguments);
@@ -74,7 +84,7 @@
         expand.type = 'button';
         expand.textContent = '线长设置 ▸';
         expand.setAttribute('aria-expanded', 'false');
-        expand.style.cssText = 'font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
+        expand.style.cssText = 'display:block;font:inherit;color:#e7f6f3;background:transparent;border:0;padding:8px 2px;min-height:36px;';
         var section = doc.createElement('div');
         section.id = 'poolguide-line-options';
         section.style.cssText = 'max-width:260px;max-height:46vh;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;touch-action:pan-y;overscroll-behavior:contain;';
@@ -113,7 +123,7 @@
         message.id = 'poolguide-line-message';
         message.setAttribute('aria-live', 'polite');
         message.style.cssText = 'font-size:10px;color:#b3cdc9;margin-top:6px;';
-        message.textContent = '直线模式使用线长；开启反弹时使用物理预测。设置自动记住。';
+        message.textContent = '直线模式使用线长；开启反弹时使用物理预测；开启原版辅助线时使用游戏原生辅助线。设置自动记住。';
         section.appendChild(apply);
         section.appendChild(message);
         panel.appendChild(expand);
@@ -160,7 +170,13 @@
             try {
                 var saved = configure({mode: mode.value, length: Number(length.value),
                     factor: Number(factor.value), showSplit: split.checked === true});
-                message.textContent = saved ? '已应用并保存，重新打开游戏后继续生效。' : '已应用；当前无法保存，重新打开后恢复默认。';
+                if (state.settings.originalGuide) {
+                    message.textContent = saved ?
+                        '已保存（当前开启原版辅助线，关闭后生效）。' :
+                        '已记录；当前无法保存，关闭原版辅助线后生效。';
+                } else {
+                    message.textContent = saved ? '已应用并保存，重新打开游戏后继续生效。' : '已应用；当前无法保存，重新打开后恢复默认。';
+                }
             } catch (error) { message.textContent = String(error.message || error); }
         });
 

@@ -3669,6 +3669,10 @@
         var startedAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
 
         function finish(out) {
+            if (out && out.ok) {
+                var endAt = typeof Date.now === 'function' ? Date.now() : new Date().getTime();
+                out.solveMs = Math.max(0, endAt - startedAt);
+            }
             if (typeof callbacks.onDone === 'function') { callbacks.onDone(out); }
         }
 
@@ -3810,7 +3814,9 @@
                 if (shouldNominate && typeof rules.nominatePocket === 'function' &&
                     rules.m_nominatePocketIndex !== nomIdx) {
                     try { rules.nominatePocket(nomIdx); } catch (ignored) {}
-                    timer = root.setTimeout(fireAsync, NOMINATE_DELAY_MS);
+                    var nomDelay = (solver && typeof solver.scaleDelayByShotSpeed === 'function') ?
+                        solver.scaleDelayByShotSpeed(NOMINATE_DELAY_MS, 180) : NOMINATE_DELAY_MS;
+                    timer = root.setTimeout(fireAsync, nomDelay);
                 } else {
                     fireAsync();
                 }
@@ -3820,7 +3826,9 @@
         }
 
         if (didDing) {
-            timer = root.setTimeout(afterDing, DING_BALL_DELAY_MS);
+            var dingDelay = (solver && typeof solver.scaleDelayByShotSpeed === 'function') ?
+                solver.scaleDelayByShotSpeed(DING_BALL_DELAY_MS, 120) : DING_BALL_DELAY_MS;
+            timer = root.setTimeout(afterDing, dingDelay);
         } else {
             afterDing();
         }

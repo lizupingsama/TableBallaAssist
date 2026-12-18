@@ -84,6 +84,35 @@
         .status-pill.running .status-dot { background: var(--blue); box-shadow: 0 0 0 5px color-mix(in srgb, var(--blue) 18%, transparent); }
         .status-pill.completed .status-dot { background: var(--green); }
         .status-pill.failed .status-dot, .status-pill.stopped .status-dot { background: var(--red); }
+        .header-right {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .mode-switch {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 999px;
+            background: var(--surface-2);
+            box-shadow: inset 0 0 0 1px var(--line);
+        }
+        .mode-btn {
+            border: 0;
+            background: transparent;
+            color: var(--muted);
+            font: inherit;
+            font-size: 12px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            cursor: pointer;
+        }
+        .mode-btn.active {
+            background: var(--surface);
+            color: var(--text);
+            font-weight: 500;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.12);
+        }
         .hero {
             display: grid;
             grid-template-columns: minmax(0, 1fr) 220px;
@@ -384,12 +413,19 @@
 <main>
     <header>
         <div>
-            <h1>8-Ball 自训练监控</h1>
+            <h1 id="page-title">8-Ball 自训练监控</h1>
             <p class="subhead">题库生成 → CMA-ES → 自对弈 → 价值网络 → 门禁晋级</p>
         </div>
-        <div class="status-pill" id="status-pill" aria-live="polite">
-            <span class="status-dot" aria-hidden="true"></span>
-            <span id="status-text">连接中</span>
+        <div class="header-right">
+            <div class="mode-switch" role="group" aria-label="训练模式切换">
+                <button type="button" class="mode-btn active" id="mode-btn-auto" data-mode="auto">自动</button>
+                <button type="button" class="mode-btn" id="mode-btn-eight" data-mode="eight">中八 8-Ball</button>
+                <button type="button" class="mode-btn" id="mode-btn-snooker" data-mode="snooker">斯诺克 Snooker</button>
+            </div>
+            <div class="status-pill" id="status-pill" aria-live="polite">
+                <span class="status-dot" aria-hidden="true"></span>
+                <span id="status-text">连接中</span>
+            </div>
         </div>
     </header>
 
@@ -525,6 +561,7 @@
     let lastState = null;
     let lastLogCount = 0;
     let resizeQueued = false;
+    let selectedMode = new URLSearchParams(window.location.search).get('mode') || 'auto';
 
     const $ = (id) => document.getElementById(id);
     const statusTextMap = {
@@ -663,7 +700,11 @@
                 (cfg.humanNoise ? ' · 双门禁保胜率（精确物理+微误差稳健+锚点防退化）' : '');
             const sub = $('arena-subtitle');
             if (sub) {
-                sub.textContent = `镜像对局胜率；${Math.round((cfg.threshold || 0.55) * 100)}% 为晋级门槛` +
+                const activeMode = state.gameMode || (state.monitor && state.monitor.activeMode) || 'eight';
+                const arenaPrefix = activeMode === 'snooker'
+                    ? '同台面单杆上手比拼（分高获胜，同分平局）'
+                    : '镜像对局胜率';
+                sub.textContent = `${arenaPrefix}；${Math.round((cfg.threshold || 0.55) * 100)}% 为晋级门槛` +
                     (cfg.humanNoise ? ' · 精确物理+微误差双门禁与干净度约束' : '');
             }
         }
@@ -915,6 +956,14 @@
 
     function render(state) {
         lastState = state;
+        const activeMode = state.gameMode || (state.monitor && state.monitor.activeMode) || 'eight';
+        const isSnooker = activeMode === 'snooker';
+        const titleText = isSnooker ? 'Snooker 斯诺克自训练监控' : '8-Ball 自训练监控';
+        $('page-title').textContent = titleText;
+        document.title = titleText;
+        document.querySelectorAll('.mode-btn').forEach((btn) => {
+            btn.classList.toggle('active', btn.dataset.mode === selectedMode);
+        });
         const status = state.status || 'idle';
         const pill = $('status-pill');
         pill.className = `status-pill ${status}`;
@@ -974,7 +1023,8 @@
 
     async function refresh() {
         try {
-            const response = await fetch('/api/status', { cache: 'no-store' });
+            const q = selectedMode && selectedMode !== 'auto' ? `?mode=${encodeURIComponent(selectedMode)}` : '';
+            const response = await fetch(`/api/status${q}`, { cache: 'no-store' });
             if (!response.ok) throw new Error(`HTTP ${response.status}`);
             render(await response.json());
         } catch (error) {
@@ -984,6 +1034,13 @@
             $('stage-detail').textContent = error.message;
         }
     }
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+            selectedMode = btn.dataset.mode || 'auto';
+            refresh();
+        });
+    });
 
     window.addEventListener('resize', () => {
         if (resizeQueued) return;

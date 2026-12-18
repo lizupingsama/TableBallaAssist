@@ -61,19 +61,26 @@ def validate_settings(settings: dict) -> dict:
     auto_style = settings.get("autoEightStyle", "steady")
     if auto_style not in ("steady", "aggressive"):
         raise ToolError("自动打球风格无效。")
+    auto_shot_speed = settings.get("autoShotSpeed", "slow")
+    if auto_shot_speed not in ("slow", "medium", "fast"):
+        raise ToolError("自动打球速度档位无效。")
     result = {"mode": mode, "length": length, "factor": factor, "showSplit": bool(settings.get("showSplit", True)),
             "bankPrediction": bool(settings.get("bankPrediction", False)),
+            "originalGuide": bool(settings.get("originalGuide", False)),
             "firstHitPocket": bool(settings.get("firstHitPocket", False)),
             "snookerAllReds": bool(settings.get("snookerAllReds", False)),
             "eightBallAllButBlack": bool(settings.get("eightBallAllButBlack", False)),
             "autoBreak": bool(settings.get("autoBreak", False)),
+            "autoNineBreak9": bool(settings.get("autoNineBreak9", False)),
             "autoLagLeftRail": bool(settings.get("autoLagLeftRail", False)),
             "autoEightBall": bool(settings.get("autoEightBall", False)),
             "autoEightStyle": auto_style,
+            "autoShotSpeed": auto_shot_speed,
             "autoRankMatch": bool(settings.get("autoRankMatch", False)),
             "autoWuJin": bool(settings.get("autoWuJin", False)),
             "autoWuJinLoop": bool(settings.get("autoWuJinLoop", False)),
-            "autoSnooker": bool(settings.get("autoSnooker", False))}
+            "autoSnooker": bool(settings.get("autoSnooker", False)),
+            "autoLuckBall": bool(settings.get("autoLuckBall", False))}
     if "bankCount" in settings:
         count = settings["bankCount"]
         if isinstance(count, bool) or not isinstance(count, (int, float)) or not 1 <= count <= 6 or int(count) != count:
@@ -104,12 +111,12 @@ def build_patch(content: bytes, settings: dict) -> bytes:
     request = json.dumps({"action": "apply", "settings": config["settings"]}, separators=(",", ":"))
     hook = (ROOT / "guide.js").read_text(encoding="utf-8").rstrip().rstrip(";")
     remote = config["settings"].get("remote")
-    names = ("shot_inputs.js", "remote_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "live_controls.js") if remote else ("shot_inputs.js", "bank_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "live_controls.js")
+    names = ("shot_inputs.js", "remote_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "luck_ball_auto.js", "live_controls.js") if remote else ("shot_inputs.js", "bank_physics.js", "break_solver.js", "eight_ball_auto.js", "wujin_auto.js", "snooker_auto.js", "luck_ball_auto.js", "live_controls.js")
     modules = "\n".join((ROOT / name).read_text(encoding="utf-8") for name in names)
     if remote:
         modules = "window.__poolGuideRemoteConfig=" + json.dumps(remote, separators=(",", ":")) + ";\n" + modules
     hook = "(function(){\n" + modules + "\nreturn (" + hook + ");}())"
-    payload = "(function(){var attempts=0;function install(){if(typeof window.VisualGuide!=='function'){if(++attempts<2400){setTimeout(install,250);}return;}try{window.__poolGuideRequest=" + request + ";var result=(" + hook + ");window.__poolGuideLoadResult=result;if(result.ok&&result.installed){var badge=document.createElement('div');badge.id='poolguide-status';badge.textContent=result.settings.bankPrediction?'反弹预测 · 最多3次':'辅助线 '+(result.settings.mode==='fixed'?result.settings.length:result.settings.factor+'x');if(result.settings.firstHitPocket&&result.firstHitPocketReady){badge.textContent+=' · 首碰必进';}badge.style.cssText='position:fixed;right:8px;bottom:5px;z-index:2147483647;pointer-events:none;color:#79fff0;background:rgba(0,0,0,.5);padding:3px 7px;border-radius:4px;font:12px sans-serif;';document.body.appendChild(badge);}if(result.ok&&result.installed&&window.__poolGuideControls){window.__poolGuideControls.mount(window.__poolGuideExtender);}console.info('POOL_GUIDE_EXTENDER '+JSON.stringify(result));}catch(e){window.__poolGuideLoadResult={ok:false,reason:String(e)};console.error('POOL_GUIDE_EXTENDER '+e);}finally{delete window.__poolGuideRequest;}}install();}());"
+    payload = "(function(){var attempts=0;function install(){if(typeof window.VisualGuide!=='function'){if(++attempts<2400){setTimeout(install,250);}return;}try{window.__poolGuideRequest=" + request + ";var result=(" + hook + ");window.__poolGuideLoadResult=result;if(result.ok&&result.installed){var badge=document.createElement('div');badge.id='poolguide-status';badge.textContent=result.settings.originalGuide?'原版辅助线':(result.settings.bankPrediction?'反弹预测 · 最多'+(result.settings.bankCount||3)+'次':'辅助线 '+(result.settings.mode==='fixed'?result.settings.length:result.settings.factor+'x'));if(result.settings.firstHitPocket&&result.firstHitPocketReady){badge.textContent+=' · 首碰必进';}badge.style.cssText='position:fixed;right:8px;bottom:5px;z-index:2147483647;pointer-events:none;color:#79fff0;background:rgba(0,0,0,.5);padding:3px 7px;border-radius:4px;font:12px sans-serif;';document.body.appendChild(badge);}if(result.ok&&result.installed&&window.__poolGuideControls){window.__poolGuideControls.mount(window.__poolGuideExtender);}console.info('POOL_GUIDE_EXTENDER '+JSON.stringify(result));}catch(e){window.__poolGuideLoadResult={ok:false,reason:String(e)};console.error('POOL_GUIDE_EXTENDER '+e);}finally{delete window.__poolGuideRequest;}}install();}());"
     metadata = json.dumps(config, separators=(",", ":")).encode("utf-8")
     addition = START + CONFIG + metadata + b" -->\n<script>\n" + payload.encode("utf-8") + b"\n</script>" + END
     return base[:position] + addition + base[position:]
@@ -382,17 +389,20 @@ def main():
     parser.add_argument("--factor", type=float, default=6)
     parser.add_argument("--keep-split-setting", action="store_true")
     parser.add_argument("--bank-prediction", action="store_true", help="启用反弹预测，游戏内可实时设置 1–6 次")
+    parser.add_argument("--original-guide", action="store_true", help="开启原版辅助线（暂停反弹预测与线长加长，使用游戏原生辅助线）")
     parser.add_argument("--first-hit-pocket", action="store_true", help="自己的母球每杆首次碰撞的目标球直接入袋")
     parser.add_argument("--snooker-all-reds", action="store_true", help="斯诺克碰红球后全部红球入袋")
     parser.add_argument("--eight-ball-all-but-black", action="store_true", help="中八碰球后非黑八目标球全部入袋")
     parser.add_argument("--auto-eight-ball", action="store_true", help="开启全自动打中八（纯物理+报袋）")
+    parser.add_argument("--auto-nine-break9", action="store_true", help="开启自动9球开球进9号（纯物理黄金9）")
+    parser.add_argument("--auto-luck-ball", action="store_true", help="开启全自动打幸运球（纯物理冲最高环）")
     parser.add_argument("--auto-rank-match", action="store_true", help="开启自动开局排位（结束排位对局后自动开始下一局）")
     args = parser.parse_args()
     if args.action == "gui":
         gui(args.serial)
     else:
         connection = Connection(args.serial, lambda text: print(text, file=sys.stderr, flush=True))
-        result = connection.execute(args.action, {"mode": args.mode, "length": args.length, "factor": args.factor, "showSplit": not args.keep_split_setting, "bankPrediction": args.bank_prediction, "firstHitPocket": args.first_hit_pocket, "snookerAllReds": args.snooker_all_reds, "eightBallAllButBlack": args.eight_ball_all_but_black, "autoEightBall": args.auto_eight_ball, "autoRankMatch": args.auto_rank_match})
+        result = connection.execute(args.action, {"mode": args.mode, "length": args.length, "factor": args.factor, "showSplit": not args.keep_split_setting, "bankPrediction": args.bank_prediction, "originalGuide": args.original_guide, "firstHitPocket": args.first_hit_pocket, "snookerAllReds": args.snooker_all_reds, "eightBallAllButBlack": args.eight_ball_all_but_black, "autoNineBreak9": args.auto_nine_break9, "autoEightBall": args.auto_eight_ball, "autoLuckBall": args.auto_luck_ball, "autoRankMatch": args.auto_rank_match})
         print(json.dumps(result, ensure_ascii=False, indent=2))
 
 
